@@ -634,6 +634,39 @@ async def v2_resumen_dia(fecha: str):
     return operacion.resumen_del_dia(fecha)
 
 
+@app.get("/api/v2/categorias-gasto")
+async def v2_categorias_gasto():
+    return dinero.listar_categorias()
+
+
+@app.get("/api/v2/salidas")
+async def v2_salidas(request: Request, fecha: str, sucursal: str):
+    """Salidas de efectivo de un día (las mismas que descuenta el corte)."""
+    sucursal = request.state.usuario.get("sucursal") or sucursal
+    return colchon.listar_salidas_efectivo(sucursal, fecha)
+
+
+@app.post("/api/v2/salidas")
+async def v2_registrar_salida(request: Request, payload: dict = Body(...)):
+    sucursal = request.state.usuario.get("sucursal") or str(payload.get("sucursal", "")).strip()
+    fecha = str(payload.get("fecha", ""))
+    concepto = str(payload.get("concepto", "")).strip()
+    categoria = str(payload.get("categoria", "")).strip()
+    monto = payload.get("monto")
+    if not fecha or not sucursal or not concepto or not categoria or monto in (None, ""):
+        raise HTTPException(status_code=400, detail="Falta concepto, categoría o monto.")
+    if float(monto) <= 0:
+        raise HTTPException(status_code=400, detail="El monto debe ser mayor a cero.")
+    nuevo_id = colchon.agregar_salida_efectivo(fecha, sucursal, concepto, categoria, float(monto))
+    return {"ok": True, "id": nuevo_id}
+
+
+@app.delete("/api/v2/salidas/{id_salida}")
+async def v2_borrar_salida(id_salida: int):
+    colchon.eliminar_salida_efectivo(id_salida)
+    return {"ok": True}
+
+
 @app.get("/api/v2/saldos")
 async def v2_saldos(desde: str, hasta: str, sucursal: str | None = None):
     return caja.saldos_estimados(desde, hasta, sucursal or None)
@@ -679,7 +712,7 @@ def _no_a_ti_mismo(request: Request, usuario: str, accion: str):
 async def actualizar_usuario(request: Request, usuario: str, payload: dict = Body(...)):
     rol = str(payload.get("rol", ""))
     activo = bool(payload.get("activo", True))
-    if not activo or rol not in ("dueno", "administracion"):
+    if not activo or rol != "dueno":
         _no_a_ti_mismo(request, usuario, "desactivar o quitarle permisos a")
     _valor_error(usuarios.actualizar, usuario, str(payload.get("nombre", "")), rol, payload.get("sucursal"), activo)
     return {"ok": True}

@@ -1,13 +1,13 @@
 """
 Usuarios, perfiles y permisos.
 
-Perfiles (como se planteo en la presentacion):
-  - dueno           -> todo, incluido administrar usuarios
-  - administracion  -> todo, incluido administrar usuarios (la mama)
-  - encargada       -> caja, corte del dia, inventario y Versión 1; no ve
-                       cuentas/Quicken, respaldo, ni edita menu, comisiones
-                       o usuarios
-  - cajero          -> solo la caja (cobrar y ver las ventas del dia)
+Dos perfiles, a proposito simples:
+  - dueno     -> acceso total (Operacion, Administracion y Sistema)
+  - sucursal  -> solo el grupo Operacion: resumen del dia, caja, corte del
+                 dia (con salidas de efectivo) e inventario del dia
+
+Los perfiles anteriores se convierten solos: administracion -> dueno;
+encargada y cajero -> sucursal.
 
 El usuario/contraseña de las variables de entorno APP_USUARIO/APP_PASSWORD
 sigue funcionando siempre como acceso maestro con perfil de dueño, para que
@@ -28,10 +28,9 @@ from . import db
 DB_PATH = Path(__file__).parent / "historial.db"
 ROLES = {
     "dueno": "Dueño",
-    "administracion": "Administración",
-    "encargada": "Encargada de sucursal",
-    "cajero": "Cajero",
+    "sucursal": "Sucursal / Caja",
 }
+ROLES_ANTERIORES = {"administracion": "dueno", "encargada": "sucursal", "cajero": "sucursal"}
 ITERACIONES = 200_000
 
 _DDL = """CREATE TABLE IF NOT EXISTS usuarios (
@@ -59,6 +58,8 @@ def _conectar():
         con = sqlite3.connect(DB_PATH)
     cur = con.cursor()
     cur.execute(_DDL)
+    for viejo, nuevo in ROLES_ANTERIORES.items():
+        cur.execute(_sql(con, "UPDATE usuarios SET rol = ? WHERE rol = ?"), (nuevo, viejo))
     con.commit()
     return con
 
@@ -150,7 +151,7 @@ def verificar(usuario: str, password: str) -> dict | None:
     u, nombre, rol, sucursal, h, sal, activo = filas[0]
     if not activo or not secrets.compare_digest(_hash(password, sal), h):
         return None
-    datos = {"usuario": u, "nombre": nombre, "rol": rol, "sucursal": sucursal or "", "maestro": False}
+    datos = {"usuario": u, "nombre": nombre, "rol": ROLES_ANTERIORES.get(rol, rol), "sucursal": sucursal or "", "maestro": False}
     _cache[clave_cache] = (time.time(), datos)
     return datos
 
@@ -161,20 +162,24 @@ def _es(path: str, *prefijos: str) -> bool:
     return any(path == p or path.startswith(p + "/") or path.startswith(p + "?") for p in prefijos)
 
 
+# Lo que necesita el grupo Operacion (perfil sucursal). Todo lo demas
+# (menu, cuentas, liquidaciones, 80/20, respaldo, usuarios y lo anterior)
+# es solo del dueno.
+_OPERACION_LECTURA = ("/api/v2/menu", "/api/v2/formas-pago", "/api/v2/sucursales", "/api/v2/ventas",
+                      "/api/v2/corte", "/api/v2/inventario-dia", "/api/v2/resumen-dia", "/api/v2/salidas",
+                      "/api/v2/categorias-gasto")
+_OPERACION_ESCRITURA = ("/api/v2/ventas", "/api/v2/corte", "/api/v2/inventario-dia", "/api/v2/salidas")
+
+
 def permitido(rol: str, metodo: str, path: str) -> bool:
-    if rol in ("dueno", "administracion"):
+    rol = ROLES_ANTERIORES.get(rol, rol)
+    if rol == "dueno":
         return True
     # lo que cualquiera con sesion necesita para cargar la pagina
     if path in ("/", "/favicon.ico", "/sw.js") or _es(path, "/static", "/api/yo"):
         return True
-    if rol == "cajero":
-        if metodo == "GET" and _es(path, "/api/v2/menu", "/api/v2/formas-pago", "/api/v2/sucursales", "/api/v2/ventas"):
-            return True
-        return metodo == "POST" and path == "/api/v2/ventas"
-    if rol == "encargada":
-        if _es(path, "/api/usuarios", "/api/v2/respaldo.xlsx", "/api/v2/quicken.csv", "/api/v2/saldos", "/api/v2/resumen-dia", "/api/v2/liquidaciones"):
-            return False
-        if metodo != "GET" and _es(path, "/api/v2/menu", "/api/v2/formas-pago"):
-            return False
-        return True
+    if rol == "sucursal":
+        if metodo == "GET":
+            return _es(path, *_OPERACION_LECTURA)
+        return _es(path, *_OPERACION_ESCRITURA)
     return False

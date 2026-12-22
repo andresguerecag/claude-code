@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>T-Grill</title>
+<link rel="icon" href="/static/logo.jpg">
+<meta name="theme-color" content="#141411">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&display=swap">
@@ -23,7 +25,7 @@
     --marca: #C8421A;
     --marca-hover: #AE3914;
     --marca-suave: #FBEDE7;
-    --lateral: #1C1A17;
+    --lateral: #141411;
     --lateral-texto: #CFC9C0;
     --lateral-tenue: #8A847B;
     --verde: #1F7A45;
@@ -91,7 +93,6 @@
   h2 { font-size: 1.15rem; font-weight: 650; letter-spacing: -.01em; margin: 32px 0 8px; }
   h3 { font-size: .95rem; font-weight: 600; margin: 26px 0 10px; color: var(--texto); }
   .subtitulo { color: var(--tenue); font-size: .9rem; margin: 0 0 20px; max-width: 680px; }
-  .etiqueta-chip { display: inline-block; font-size: .72rem; font-weight: 600; color: var(--ambar); background: var(--ambar-suave); border-radius: 999px; padding: 2px 8px; vertical-align: middle; }
 
   /* ---- tarjetas y secciones ---- */
   .seccion { background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; padding: 20px 22px 22px; margin: 18px 0; box-shadow: var(--sombra); }
@@ -215,7 +216,6 @@
   .cuenta-v2 h3 { margin: 0 0 8px; font-size: .9rem; color: var(--tenue); font-weight: 600; }
   .cuenta-v2 .neto { font-size: 1.6rem; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .cuenta-v2 p { margin: 4px 0; font-size: .84rem; color: var(--tenue); }
-  #menu-tabla input[type=text], #menu-tabla input[type=number],
   #usuarios-tabla input[type=text], #usuarios-tabla select { width: 100%; padding: 6px 8px; min-height: 34px; }
 
   /* ---- resumen del día ---- */
@@ -297,19 +297,251 @@
   }
   footer .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--verde); margin-right: 6px; }
 
-  /* ---- pantallas chicas: el menú pasa arriba ---- */
+  /* =================== PULIDO: navegación, barra superior y celular =================== */
+  body { font-variant-numeric: tabular-nums; }
+  :focus:not(:focus-visible) { outline: none; }
+  :focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
+  .lateral nav button:focus-visible { outline-color: #F08A5D; outline-offset: -2px; }
+  .lateral nav button.activo { background: rgba(200, 66, 26, .18); color: #fff; font-weight: 600; }
+  .lateral nav button.activo::before { background: #E8622F; }
+  .menu-grupo { text-transform: none; }
+  .crece { flex: 1 1 auto; }
+
+  /* barra superior de cada pantalla */
+  .encabezado { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; flex-wrap: nowrap; }
+  .encabezado-titulo { min-width: 0; }
+  .encabezado-titulo .kicker { margin: 0 0 2px; }
+  .encabezado-titulo h1 { margin: 0; }
+  .encabezado-acciones { display: flex; align-items: flex-end; gap: 12px; }
+  .logo-movil { display: none; }
+  .v2-sucursal label { margin-bottom: 4px; }
+  .btn-ayuda {
+    width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--borde-fuerte); background: var(--superficie);
+    color: var(--texto); font-size: 1rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .btn-ayuda:hover, .btn-ayuda[aria-expanded="true"] { border-color: var(--marca); color: var(--marca); }
+  .ayuda-envoltura { position: relative; }
+  .menu-ayuda {
+    position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; min-width: 230px; padding: 6px;
+    background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; box-shadow: 0 10px 30px rgba(20,20,17,.14);
+    display: flex; flex-direction: column;
+  }
+  .menu-ayuda[hidden] { display: none; }
+  .menu-ayuda button { background: none; text-align: left; padding: 10px 12px; font-weight: 500; border-radius: 8px; color: var(--texto); }
+  .menu-ayuda button:hover, .menu-ayuda button:focus-visible { background: var(--superficie-2); }
+  .menu-ayuda button[hidden] { display: none; }
+
+  /* barra inferior y hoja "Más": solo en celular */
+  .barra-inferior, .hoja-mas, .hoja-fondo { display: none; }
+
+  /* ---- chips de categoría (caja) ---- */
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 0 0 10px; margin: -2px 0 4px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; background: var(--superficie); color: var(--texto); border: 1px solid var(--borde-fuerte); border-radius: 999px; padding: 6px 14px; font-size: .84rem; font-weight: 500; }
+  .chip:hover { border-color: var(--texto); }
+  .chip.activo { background: var(--texto); color: #fff; border-color: var(--texto); }
+  input[type=search] {
+    font-family: inherit; font-size: .9rem; padding: 8px 10px; border-radius: 8px; min-height: 38px;
+    border: 1px solid var(--borde-fuerte); background: var(--superficie); color: var(--texto);
+  }
+
+  /* ---- orden de la caja ---- */
+  .pos { grid-template-columns: minmax(0, 1fr) 360px; }
+  .pos > *, .contenido, .panel-v2 { min-width: 0; }
+  .pos-orden-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .pos-orden-cab h3 { margin: 0; }
+  .btn-cerrar { display: none; background: var(--superficie-2); border: 1px solid var(--borde); width: 34px; height: 34px; border-radius: 50%; font-size: 1.2rem; line-height: 1; color: var(--texto); }
+  .pos-orden { top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+  .aviso-apps { background: var(--marca-suave); color: #7A2A0E; border: 1px solid #F3C9B6; border-left: 4px solid var(--marca); border-radius: 10px; padding: 9px 12px; font-size: .84rem; margin: 0 0 12px; }
+  .aviso-apps[hidden] { display: none; }
+  .pos-barra, .pos-fondo { display: none; }
+
+  /* ---- corte del día ---- */
+  .tarjeta-cuadre, .bloque-salidas { background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; padding: 18px 20px; box-shadow: var(--sombra); margin: 6px 0 20px; }
+  .cuadre-cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .cuadre-cab h3 { margin: 0; }
+  .cuadre-cuentas { margin: 14px 0; }
+  .cuadre-cuentas div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--borde); font-size: .9rem; }
+  .cuadre-cuentas dt { color: var(--tenue); }
+  .cuadre-cuentas dd { margin: 0; font-weight: 500; }
+  .cuadre-cuentas .total { border-bottom: none; font-size: 1.02rem; }
+  .cuadre-cuentas .total dt { color: var(--texto); font-weight: 600; }
+  .cuadre-cuentas .total dd { font-weight: 700; }
+  .cuadre-captura { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+  .cuadre-captura input { width: 100%; }
+  .cuadre-captura #corte-contado { font-size: 1.05rem; font-weight: 600; width: 160px; }
+  .bloque-salidas form { box-shadow: none; margin: 14px 0 6px; background: var(--superficie-2); }
+  .bloque-salidas form[hidden] { display: none; }
+  .bloque-salidas form .crece { flex: 1 1 220px; }
+  .bloque-salidas select { max-width: 260px; }
+  .bloque-salidas table { margin-top: 12px; box-shadow: none; }
+  .bloque-salidas .subtitulo { margin: 12px 0 0; }
+  .insignia { white-space: nowrap; display: inline-block; }
+
+  /* ---- inventario del día ---- */
+  .tabla-conteo tr.modificada td { background: var(--marca-suave); }
+  .barra-guardar {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 20px; z-index: 30;
+    display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 18px;
+    background: var(--lateral); color: #fff; border-radius: 14px; box-shadow: 0 12px 30px rgba(20,20,17,.28); font-size: .9rem;
+  }
+  .barra-guardar[hidden] { display: none; }
+
+  /* ---- menú y precios ---- */
+  .btn-ver-receta { display: none; }
+  .enlace-pendiente { background: none; border: none; padding: 0; color: #7A2A0E; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  .enlace-pendiente:hover { color: var(--marca); }
+  .nota-pendientes { margin: 8px 0 0; font-size: .8rem; color: #6B5217; }
+  @keyframes resalte { from { background: #FCE0D3; } to { background: transparent; } }
+  .tabla-menu tr.enfocada td { animation: resalte 2.2s ease-out; }
+
+  /* ---- usuarios ---- */
+  .perfiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 0 0 14px; }
+  .perfil { background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; padding: 14px 16px; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 4px; }
+  .perfil span { color: var(--tenue); font-size: .86rem; }
+
+  /* ---- recorrido guiado (spotlight) ---- */
+  .tour { position: fixed; inset: 0; z-index: 1000; }
+  .tour-foco {
+    position: fixed; border-radius: 12px; pointer-events: none;
+    box-shadow: 0 0 0 3px #F08A5D, 0 0 0 9999px rgba(20, 20, 17, .62);
+    transition: top .25s ease, left .25s ease, width .25s ease, height .25s ease;
+  }
+  .tour-tarjeta {
+    position: fixed; background: var(--superficie); color: var(--texto); border-radius: 14px; padding: 16px 18px 14px;
+    box-shadow: 0 18px 50px rgba(20,20,17,.35); transition: top .25s ease, left .25s ease;
+  }
+  .tour-paso { margin: 0 0 4px; font-size: .75rem; font-weight: 600; color: var(--marca); }
+  .tour-tarjeta h3 { margin: 0 0 6px; font-size: 1.02rem; }
+  .tour-tarjeta p#tour-texto { margin: 0 0 14px; font-size: .9rem; color: #45403A; line-height: 1.5; }
+  .tour-botones { display: flex; align-items: center; gap: 8px; }
+  .tour-botones .btn-fantasma, .tour-botones .btn-naranja { padding: 8px 14px; }
+  .tour-botones .btn-fantasma:disabled { opacity: .4; cursor: default; }
+  .tour-omitir { background: none; color: var(--tenue); font-weight: 500; padding: 8px 4px; }
+  .tour-omitir:hover { color: var(--texto); }
+
+  /* ---- pantallas chicas (celular): barra superior + barra inferior ---- */
   @media (max-width: 900px) {
     .app { grid-template-columns: 1fr; }
-    .lateral { position: sticky; top: 0; z-index: 20; height: auto; padding: 10px 12px; flex-direction: row; align-items: center; gap: 8px; overflow-x: auto; }
-    .logo { padding: 0 6px 0 0; }
-    .logo .nombre, .logo .etiqueta, .menu-grupo, .lateral-pie { display: none; }
-    .lateral nav { flex-direction: row; }
-    .lateral nav button { white-space: nowrap; }
-    .lateral nav button.activo::before { left: 10px; right: 10px; top: auto; bottom: 2px; width: auto; height: 2px; }
-    .contenido { padding: 20px 16px 40px; }
-    .pos { grid-template-columns: 1fr; }
-    .pos-orden { position: static; }
+    .lateral { display: none; }
+    .contenido { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
+    .encabezado {
+      position: sticky; top: 0; z-index: 25; margin: 0 -16px 16px; padding: 10px 16px;
+      background: rgba(245, 243, 239, .94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--borde);
+      flex-wrap: wrap; gap: 8px 10px;
+    }
+    .logo-movil { display: block; width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: none; }
+    .encabezado-titulo { flex: 1 1 auto; }
+    .encabezado-titulo .kicker { font-size: .72rem; }
+    .encabezado-titulo h1 { font-size: 1.2rem; }
+    .encabezado-acciones { display: contents; }
+    .ayuda-envoltura { order: 2; }
+    .v2-sucursal { order: 3; flex: 1 0 100%; flex-direction: row; align-items: center; gap: 8px; }
+    .v2-sucursal label { margin: 0; white-space: nowrap; }
+    .v2-sucursal input { width: 100%; min-height: 34px; padding: 6px 10px; }
+
+    .barra-inferior {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 35;
+      background: var(--lateral); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 20px rgba(20,20,17,.18);
+    }
+    .barra-inferior button {
+      background: none; color: var(--lateral-texto); display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 6px 2px; border-radius: 10px; font-size: .7rem; font-weight: 500; position: relative; min-height: 52px; justify-content: center;
+    }
+    .barra-inferior button[hidden] { display: none; }
+    .barra-inferior svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .barra-inferior button.activo { color: #fff; background: rgba(200, 66, 26, .2); }
+    .barra-inferior button.activo::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: #E8622F; }
+
+    .hoja-fondo:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 34; background: rgba(20,20,17,.45); }
+    .hoja-mas:not([hidden]) {
+      display: flex; flex-direction: column; position: fixed; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 37;
+      background: var(--superficie); border-radius: 18px 18px 0 0; padding: 8px 12px 16px;
+      box-shadow: 0 -12px 40px rgba(20,20,17,.25); max-height: 80vh; overflow-y: auto;
+    }
+    .hoja-asa { width: 40px; height: 4px; border-radius: 2px; background: var(--borde-fuerte); margin: 4px auto 8px; }
+    .hoja-mas .menu-grupo { color: var(--tenue); margin: 12px 8px 4px; }
+    .hoja-mas button { background: none; text-align: left; padding: 12px; border-radius: 10px; font-weight: 500; font-size: .95rem; color: var(--texto); }
+    .hoja-mas button.activo { background: var(--marca-suave); color: #7A2A0E; font-weight: 600; }
+    .hoja-yo { margin: 12px 12px 0; font-size: .8rem; color: var(--tenue); }
+    .hoja-yo:empty { display: none; }
+
+    /* caja: la orden es un panel que sube desde abajo */
+    .pos { grid-template-columns: minmax(0, 1fr); }
+    .pos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pos-orden {
+      position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 45; max-height: 88vh; overflow-y: auto;
+      border-radius: 18px 18px 0 0; padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+      transform: translateY(105%); transition: transform .25s ease; visibility: hidden;
+    }
+    .pos-orden.abierta { transform: none; visibility: visible; }
+    .btn-cerrar { display: inline-flex; align-items: center; justify-content: center; }
+    .pos-fondo:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 44; background: rgba(20,20,17,.45); }
+    .pos-barra:not([hidden]) {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 34;
+      background: var(--marca); color: #fff; border-radius: 14px; padding: 14px 18px; font-size: .95rem; font-weight: 600;
+      box-shadow: 0 10px 26px rgba(200, 66, 26, .35);
+    }
+    .pos-barra-n { font-weight: 400; opacity: .9; }
+    .pos-barra b { font-size: 1.1rem; }
+
+    .barra-guardar { left: 12px; right: 12px; transform: none; bottom: calc(76px + env(safe-area-inset-bottom)); justify-content: space-between; }
+    .barra-guardar button { white-space: nowrap; }
+    .cuadre-captura > div { flex: 1 1 100%; }
+    .cuadre-captura #corte-contado { width: 100%; }
+    .cuadre-captura button { width: 100%; }
+    footer { display: none; }
   }
+
+  /* ---- celular (≤ 700 px): tarjetas en lugar de tablas anchas ---- */
+  @media (max-width: 700px) {
+    /* inventario del día: una tarjeta por insumo */
+    .tabla-conteo, .tabla-menu { white-space: normal; }
+    .tabla-conteo, .tabla-conteo tbody { display: block; border: none; background: none; box-shadow: none; }
+    .tabla-conteo thead { display: none; }
+    .tabla-conteo tr {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; margin-bottom: 10px; padding: 12px;
+      background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; box-shadow: var(--sombra);
+    }
+    .tabla-conteo td { display: block; padding: 0; border: none; text-align: left !important; background: none !important; }
+    .tabla-conteo td.celda-producto { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; }
+    .tabla-conteo td[data-label]::before { content: attr(data-label); display: block; font-size: .72rem; color: var(--tenue); font-weight: 500; margin-bottom: 3px; }
+    .tabla-conteo input[type=number] { width: 100%; }
+    .tabla-conteo .consumo { grid-column: 1 / -1; display: flex; justify-content: space-between; padding-top: 6px; border-top: 1px dashed var(--borde); }
+    .tabla-conteo .consumo::before { margin: 0; }
+    .tabla-conteo tr.modificada { border-color: #F3C9B6; background: #FFF8F4; }
+
+    /* menú y precios: tarjeta por platillo, receta en acordeón */
+    .tabla-menu, .tabla-scroll .tabla-menu { min-width: 0; table-layout: auto; display: block; border: none; background: none; box-shadow: none; }
+    .tabla-menu thead { display: none; }
+    .tabla-menu tbody { display: block; }
+    .tabla-menu tr {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; margin-bottom: 10px; padding: 12px;
+      background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; box-shadow: var(--sombra);
+    }
+    .tabla-menu td { display: block; padding: 0; border: none; text-align: left !important; background: none !important; width: auto !important; }
+    .tabla-menu td.celda-platillo { grid-column: 1 / -1; }
+    .tabla-menu td[data-label]::before { content: attr(data-label); display: block; font-size: .72rem; color: var(--tenue); font-weight: 500; margin-bottom: 3px; }
+    .tabla-menu td.celda-receta { display: none; }
+    .tabla-menu tr.receta-abierta td.celda-receta { display: block; }
+    .tabla-menu td.celda-venta { display: flex; flex-direction: column; align-items: flex-start; }
+    .tabla-menu td.celda-quitar { grid-column: 1 / -1; text-align: right !important; }
+    .tabla-menu tr.modificada { border-color: #F3C9B6; background: #FFF8F4; }
+    .tabla-menu tr.enfocada { animation: resalte 2.2s ease-out; }
+    .btn-ver-receta { display: inline-block; margin-top: 8px; background: none; border: 1px solid var(--borde-fuerte); border-radius: 8px; padding: 6px 10px; font-size: .8rem; font-weight: 600; color: var(--texto); }
+    .barra-menu { gap: 8px 12px; position: static; padding: 0 0 6px; }
+    .barra-menu #menu-guardar { width: 100%; margin-left: 0; }
+
+    .tarjetas-sucursal { grid-template-columns: 1fr; }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  /* ---- menos movimiento si así lo pide el sistema ---- */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  }
+
   @media (max-width: 640px) {
     .subida, .filtros { flex-direction: column; align-items: stretch; }
     .subida button { width: 100%; }
@@ -329,43 +561,71 @@
     <span><span class="nombre">T-Grill</span><span class="etiqueta">Tacos &amp; Grill</span></span>
   </button>
   <p class="menu-grupo">Operación</p>
-  <nav class="sub-v2" aria-label="Operación">
-    <button data-panel="v2-resumen" data-roles="dueno,administracion">Resumen del día</button>
+  <nav class="sub-v2" aria-label="Operación" data-grupo="Operación">
+    <button data-panel="v2-resumen">Resumen del día</button>
     <button data-panel="v2-caja">Caja</button>
-    <button data-panel="v2-corte" data-roles="dueno,administracion,encargada">Corte del día</button>
-    <button data-panel="v2-inventario" data-roles="dueno,administracion,encargada">Inventario del día</button>
-    <button data-panel="v2-cuentas" data-roles="dueno,administracion">Cuentas y Quicken</button>
-    <button data-panel="v2-liquidaciones" data-roles="dueno,administracion">Liquidaciones</button>
-    <button data-panel="v2-menu" data-roles="dueno,administracion">Menú y precios</button>
-    <button data-panel="v2-pareto" data-roles="dueno,administracion,encargada">80/20 de insumos</button>
-    <button data-panel="v2-respaldo" data-roles="dueno,administracion">Respaldo</button>
-    <button data-panel="v2-usuarios" data-roles="dueno,administracion">Usuarios</button>
+    <button data-panel="v2-corte">Corte del día</button>
+    <button data-panel="v2-inventario">Inventario del día</button>
   </nav>
-  <p class="menu-grupo" id="grupo-v1">Versión 1 · anterior</p>
-  <nav class="nav-principal" id="nav-v1" aria-label="Versión 1">
-    <button id="nav-dashboard" class="activo">Dashboard</button>
-    <button id="nav-inventario">Inventario</button>
-    <button id="nav-dinero">Dinero</button>
-    <button id="nav-compras">Compras</button>
-    <button id="nav-historial">Historial</button>
+  <p class="menu-grupo" data-roles="dueno">Administración</p>
+  <nav class="sub-v2" aria-label="Administración" data-grupo="Administración" data-roles="dueno">
+    <button data-panel="v2-menu">Menú y precios</button>
+    <button data-panel="v2-cuentas">Cuentas y Quicken</button>
+    <button data-panel="v2-liquidaciones">Liquidaciones</button>
+    <button data-panel="v2-pareto">80/20 de insumos</button>
+  </nav>
+  <p class="menu-grupo" data-roles="dueno">Sistema</p>
+  <nav class="sub-v2" aria-label="Sistema" data-grupo="Sistema" data-roles="dueno">
+    <button data-panel="v2-respaldo">Respaldo</button>
+    <button data-panel="v2-usuarios">Usuarios</button>
   </nav>
   <div class="lateral-pie"><span class="yo" id="yo-nombre"></span></div>
 </aside>
 <main class="contenido">
+<nav class="barra-inferior" aria-label="Navegación principal">
+  <button data-panel="v2-resumen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4zm10 7h6v-9h-6zM4 20h6v-4H4zm10-11h6V4h-6z"/></svg><span>Resumen</span></button>
+  <button data-panel="v2-caja"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v12H3zM3 11h18M7 15h3"/></svg><span>Caja</span></button>
+  <button data-panel="v2-corte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><span>Corte</span></button>
+  <button data-panel="v2-inventario"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10"/></svg><span>Inventario</span></button>
+  <button id="btn-mas" data-roles="dueno" aria-haspopup="dialog" aria-controls="hoja-mas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>Más</span></button>
+</nav>
+<div class="hoja-fondo" id="hoja-fondo" hidden></div>
+<div class="hoja-mas" id="hoja-mas" role="dialog" aria-modal="true" aria-label="Más opciones" hidden>
+  <div class="hoja-asa" aria-hidden="true"></div>
+  <p class="menu-grupo">Administración</p>
+  <button data-panel="v2-menu">Menú y precios</button>
+  <button data-panel="v2-cuentas">Cuentas y Quicken</button>
+  <button data-panel="v2-liquidaciones">Liquidaciones</button>
+  <button data-panel="v2-pareto">80/20 de insumos</button>
+  <p class="menu-grupo">Sistema</p>
+  <button data-panel="v2-respaldo">Respaldo</button>
+  <button data-panel="v2-usuarios">Usuarios</button>
+  <p class="hoja-yo" id="hoja-yo"></p>
+</div>
 
-<!-- ============ VERSION 2 (en construccion) ============ -->
-<div id="vista-v2" hidden>
-  <div class="encabezado">
-    <div>
-      <p class="kicker">Operación <span class="etiqueta-chip">Versión 2 · en construcción</span></p>
+<!-- ============ PLATAFORMA ============ -->
+<div id="vista-v2">
+  <header class="encabezado">
+    <img class="logo-movil" src="/static/logo.jpg" alt="T-Grill" onerror="this.style.display='none'">
+    <div class="encabezado-titulo">
+      <p class="kicker" id="v2-grupo">Operación</p>
       <h1 id="v2-titulo">Caja</h1>
     </div>
-    <div class="v2-sucursal">
-      <label for="v2-sucursal">Sucursal de esta computadora</label>
-      <input type="text" id="v2-sucursal" list="v2-sucursales" placeholder="Ej. Santa">
-      <datalist id="v2-sucursales"></datalist>
+    <div class="encabezado-acciones">
+      <div class="v2-sucursal">
+        <label for="v2-sucursal">Sucursal</label>
+        <input type="text" id="v2-sucursal" list="v2-sucursales" placeholder="Ej. Santa" autocomplete="off">
+        <datalist id="v2-sucursales"></datalist>
+      </div>
+      <div class="ayuda-envoltura">
+        <button class="btn-ayuda" id="btn-ayuda" aria-label="Ayuda: recorrido guiado" aria-haspopup="menu" aria-expanded="false">?</button>
+        <div class="menu-ayuda" id="menu-ayuda" role="menu" hidden>
+          <button role="menuitem" data-tour="pantalla" id="ayuda-pantalla">Recorrido de esta pantalla</button>
+          <button role="menuitem" data-tour="general">Recorrido general</button>
+        </div>
+      </div>
     </div>
-  </div>
+  </header>
 
   <!-- ---- Resumen del dia ---- -->
   <div class="panel-v2" id="v2-resumen" hidden>
@@ -380,20 +640,27 @@
     <div class="filtros"><div><label for="invdia-fecha">Fecha</label><input type="date" id="invdia-fecha"></div></div>
     <div id="invdia-conteo"></div>
     <div id="invdia-comparativo"></div>
+    <div class="barra-guardar" id="invdia-barra" hidden role="region" aria-label="Cambios sin guardar">
+      <span>Cambios sin guardar</span>
+      <button class="btn-naranja" id="invdia-guardar-barra">Guardar conteo</button>
+    </div>
   </div>
 
   <!-- ---- Caja ---- -->
   <div class="panel-v2" id="v2-caja">
     <div class="pos">
       <div class="pos-menu">
-        <input type="text" id="pos-buscar" placeholder="Buscar platillo…">
+        <input type="search" id="pos-buscar" placeholder="Buscar platillo…" aria-label="Buscar platillo">
+        <div class="chips" id="pos-chips" role="toolbar" aria-label="Filtrar por categoría"></div>
         <div id="pos-platillos"></div>
       </div>
-      <div class="pos-orden">
-        <h3 style="margin-top:0">Orden</h3>
+      <div class="pos-fondo" id="pos-fondo" hidden></div>
+      <aside class="pos-orden" id="pos-orden" aria-label="Orden">
+        <div class="pos-orden-cab"><h3>Orden</h3><button class="btn-cerrar" id="pos-cerrar" aria-label="Cerrar la orden">×</button></div>
         <div id="pos-lineas"><p class="subtitulo">Toca un platillo para agregarlo.</p></div>
         <div class="pos-total"><span>Total</span><b id="pos-total">$0.00</b></div>
         <div class="pos-formas" id="pos-formas"></div>
+        <div class="aviso-apps" id="pos-aviso-apps" role="status" hidden></div>
         <div id="pos-efectivo" hidden>
           <label for="pos-recibido">Recibido</label>
           <input type="number" id="pos-recibido" min="0" step="1" inputmode="decimal">
@@ -410,10 +677,13 @@
             <li>Si la caja de dinero está conectada a la impresora, activar en el driver "abrir cajón" al imprimir.</li>
           </ol>
         </details>
-        <p class="subtitulo" id="pos-mensaje"></p>
+        <p class="subtitulo" id="pos-mensaje" role="status"></p>
         <div id="pos-pendientes"></div>
-      </div>
+      </aside>
     </div>
+    <button class="pos-barra" id="pos-barra" hidden aria-controls="pos-orden">
+      <span>Ver orden <span class="pos-barra-n" id="pos-barra-n"></span></span><b id="pos-barra-total">$0.00</b>
+    </button>
     <h3>Ventas de hoy</h3>
     <div class="tabla-scroll"><table><thead><tr><th>Folio</th><th>Hora</th><th>Platillos</th><th>Forma de pago</th><th>Total</th><th></th></tr></thead>
     <tbody id="pos-ventas"></tbody></table></div>
@@ -421,21 +691,9 @@
 
   <!-- ---- Corte del dia ---- -->
   <div class="panel-v2" id="v2-corte" hidden>
-    <p class="subtitulo">Lo que se cobró en la caja, por forma de pago, y el cuadre del efectivo. Las salidas de efectivo se toman de las registradas ese día en Versión 1 → Dinero → Colchón.</p>
-    <div class="filtros">
-      <div><label>Fecha</label><input type="date" id="corte-fecha"></div>
-    </div>
+    <p class="subtitulo">Lo cobrado en la caja por forma de pago y el cuadre del efectivo del día.</p>
+    <div class="filtros"><div><label for="corte-fecha">Fecha</label><input type="date" id="corte-fecha"></div></div>
     <div id="corte-resultado"></div>
-    <h3>Inventario: lo cobrado en la caja contra lo que se gastó</h3>
-    <p class="subtitulo">Sube el formato de corte del día (el mismo Excel de siempre) y se compara contra lo que se vendió en esta caja, con las mismas recetas. Mientras dure el piloto no se guarda en el historial: el reporte oficial sigue siendo el de Versión 1 con Wansoft.</p>
-    <div class="filtros">
-      <label class="btn-fantasma btn-chico" style="display:inline-block; border-radius:8px; cursor:pointer; margin:0">
-        <input type="file" id="v2-corte-archivo" accept=".xlsx,.xlsm"> Elegir formato de corte
-      </label>
-      <span id="v2-corte-nombre" class="subtitulo"></span>
-      <button class="btn-naranja" id="v2-inventario-btn">Comparar</button>
-    </div>
-    <div id="v2-inventario-resultado"></div>
   </div>
 
   <!-- ---- Cuentas y Quicken ---- -->
@@ -466,6 +724,7 @@
     <p class="subtitulo">Todo el menú en un solo lugar: nombre, precio y lo que lleva cada platillo. "Precio apps" es lo que se cobra en Uber, DiDi y Rappi (vacío = el mismo del local). Carne, pastor y queso van en <b>gramos</b>; tortillas, teleras y refrescos en <b>piezas</b>. Deja vacío lo que el platillo no lleva. Cambia lo que necesites y presiona <b>Guardar cambios</b>.</p>
     <div class="barra-menu">
       <input type="text" id="menu-buscar" placeholder="Buscar platillo…" aria-label="Buscar platillo">
+      <label class="pos-check" style="margin:0"><input type="checkbox" id="menu-con-pendientes"> Solo con pendientes</label>
       <label class="pos-check" style="margin:0"><input type="checkbox" id="menu-inactivos"> Mostrar los que no están en venta</label>
       <span class="subtitulo" id="menu-resumen" style="margin:0"></span>
       <button class="btn-naranja" id="menu-guardar" disabled>Guardar cambios</button>
@@ -484,7 +743,8 @@
 
   <!-- ---- 80/20 ---- -->
   <div class="panel-v2" id="v2-pareto" hidden>
-  <p class="subtitulo">Los pocos insumos que se llevan la mayor parte del gasto (clase A) son los que hay que contar a diario y vigilar su merma. Los de clase C (cebolla, limón…) no vale la pena rastrearlos a detalle. Se calcula con las compras registradas en Compras; los precios de referencia del catálogo no cuentan porque no son compras.</p>
+  <p class="subtitulo">Los pocos insumos que se llevan la mayor parte del gasto (clase A) son los que hay que contar a diario y vigilar su merma. Los de clase C (cebolla, limón…) no vale la pena rastrearlos a detalle. Se calcula con las compras registradas; los precios de referencia del catálogo no cuentan porque no son compras.</p>
+  <p><button class="btn-fantasma btn-chico" id="ir-compras">Registrar compras</button></p>
   <div class="filtros" id="pareto-filtros">
     <div>
       <label>Sucursal</label>
@@ -520,13 +780,11 @@
 
   <!-- ---- Usuarios ---- -->
   <div class="panel-v2" id="v2-usuarios" hidden>
-    <p class="subtitulo">Cada persona entra con su propio usuario y ve solo lo que le toca:</p>
-    <ul class="subtitulo" style="margin-top:0">
-      <li><b>Dueño</b> y <b>Administración</b>: todo, incluido este panel.</li>
-      <li><b>Encargada de sucursal</b>: caja, corte del día, inventario, 80/20 y la Versión 1. No ve cuentas, Quicken, respaldo, ni cambia precios, comisiones o usuarios.</li>
-      <li><b>Cajero</b>: solo la caja (cobrar y ver las ventas del día).</li>
-    </ul>
-    <p class="subtitulo">Si a alguien se le pone sucursal, siempre cobra en esa sucursal. El acceso maestro (el usuario y contraseña configurados en el servidor) siempre funciona, aunque se borren todos los usuarios. Para cambiar de usuario en una computadora hay que cerrar el navegador por completo.</p>
+    <div class="perfiles">
+      <div class="perfil"><b>Dueño</b><span>Acceso total: Operación, Administración y Sistema.</span></div>
+      <div class="perfil"><b>Sucursal / Caja</b><span>Solo Operación: resumen del día, caja, corte e inventario del día.</span></div>
+    </div>
+    <p class="subtitulo">Si a alguien se le pone sucursal, siempre trabaja en esa sucursal. El acceso maestro (el usuario y contraseña del servidor) siempre funciona, aunque se borren todos los usuarios. Para cambiar de usuario en una computadora hay que cerrar el navegador por completo.</p>
     <div class="tabla-scroll"><table><thead><tr><th>Usuario</th><th>Nombre</th><th>Perfil</th><th>Sucursal</th><th>Activo</th><th></th></tr></thead>
     <tbody id="usuarios-tabla"></tbody></table></div>
     <h3>Nuevo usuario</h3>
@@ -543,7 +801,7 @@
 </div>
 
 <!-- ============ DASHBOARD (unificado) ============ -->
-<div id="vista-dashboard">
+<div id="vista-dashboard" hidden>
   <div class="kicker naranja">Panorama general</div>
   <h1>Dashboard</h1>
   <p class="subtitulo">Resumen de inventario y dinero de todas las sucursales.</p>
@@ -668,6 +926,7 @@
 
 <!-- ============ COMPRAS ============ -->
 <div id="vista-compras" hidden>
+  <p><button class="enlace" id="volver-pareto">← Volver a 80/20 de insumos</button></p>
   <div class="kicker cmp">Compras</div>
   <h1>Base de datos de compras</h1>
   <p class="subtitulo">Registra cada compra de insumos (dónde, cuánto, a qué precio) para llevar el historial y poder preguntar si un precio conviene.</p>
@@ -911,14 +1170,12 @@ const ordenarInsumos = filas => [...filas].sort((a, b) => {
   return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
 });
 const VISTAS = ['vista-v2', 'vista-dashboard', 'vista-inventario', 'vista-dinero', 'vista-compras', 'vista-historial', 'vista-recetas', 'vista-categorias', 'vista-colchon'];
-const NAV_POR_VISTA = { 'vista-dashboard': 'nav-dashboard', 'vista-inventario': 'nav-inventario', 'vista-dinero': 'nav-dinero', 'vista-compras': 'nav-compras', 'vista-historial': 'nav-historial' };
 
 function mostrarVista(nombre) {
   for (const id of VISTAS) document.getElementById(id).hidden = (id !== nombre);
-  // Un solo elemento activo en todo el menú lateral (Operación o Versión 1).
-  document.querySelectorAll('.lateral nav button').forEach(b => b.classList.remove('activo'));
-  const navId = NAV_POR_VISTA[nombre];
-  if (navId) document.getElementById(navId).classList.add('activo');
+  // Las pantallas anteriores (compras, recetas…) ya no están en el menú:
+  // al abrir una, ningún elemento del menú queda marcado.
+  document.querySelectorAll('[data-panel].activo').forEach(b => b.classList.remove('activo'));
   window.scrollTo(0, 0);
 }
 
@@ -942,23 +1199,54 @@ const CARGAR_PANEL = {
   'v2-liquidaciones': cargarLiquidaciones,
 };
 function panelPermitido(id) {
-  const b = document.querySelector(`.sub-v2 button[data-panel="${id}"]`);
-  return !!b && !b.hidden;
+  const b = document.querySelector(`.lateral [data-panel="${id}"]`);
+  return !!b && !b.hidden && !b.closest('nav').hidden;
 }
-function panelActualV2() { const p = leerLocal('v2-panel'); return CARGAR_PANEL[p] && panelPermitido(p) ? p : 'v2-caja'; }
+function panelInicio() { return yo.rol === 'dueno' ? 'v2-resumen' : 'v2-caja'; }
+function panelActualV2() { const p = leerLocal('v2-panel'); return CARGAR_PANEL[p] && panelPermitido(p) ? p : panelInicio(); }
 function mostrarPanelV2(id) {
-  if (!panelPermitido(id)) id = 'v2-caja';
+  if (!panelPermitido(id)) id = panelInicio();
+  cerrarHojaMas();
   const saliendoDelMenu = !document.getElementById('v2-menu').hidden && id !== 'v2-menu';
   if (saliendoDelMenu && filasMenuModificadas().length && !confirm('Tienes cambios sin guardar en el menú. ¿Salir sin guardar?')) return;
   if (document.getElementById('vista-v2').hidden) mostrarVista('vista-v2');
-  document.querySelectorAll('.lateral nav button').forEach(b => b.classList.remove('activo'));
-  document.getElementById('v2-titulo').textContent = document.querySelector(`.sub-v2 button[data-panel="${id}"]`).textContent;
+  const botonMenu = document.querySelector(`.lateral [data-panel="${id}"]`);
+  document.getElementById('v2-titulo').textContent = botonMenu.textContent;
+  document.getElementById('v2-grupo').textContent = botonMenu.closest('nav').dataset.grupo;
+  document.title = `${botonMenu.textContent} · T-Grill`;
   document.querySelectorAll('.panel-v2').forEach(p => { p.hidden = p.id !== id; });
-  document.querySelectorAll('.sub-v2 button').forEach(b => b.classList.toggle('activo', b.dataset.panel === id));
+  // Un solo elemento activo, en el menú lateral, la barra inferior y "Más".
+  document.querySelectorAll('[data-panel]').forEach(b => {
+    if (b.closest('.lateral, .barra-inferior, .hoja-mas')) b.classList.toggle('activo', b.dataset.panel === id);
+  });
+  const enMas = !!document.querySelector(`.hoja-mas [data-panel="${id}"]`);
+  document.getElementById('btn-mas').classList.toggle('activo', enMas);
+  document.querySelectorAll('.lateral [data-panel], .barra-inferior [data-panel]').forEach(b => {
+    if (b.dataset.panel === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
   guardarLocal('v2-panel', id);
-  CARGAR_PANEL[id]();
+  window.scrollTo(0, 0);
+  Promise.resolve(CARGAR_PANEL[id]()).finally(() => tourAutomatico(id));
 }
-document.querySelectorAll('.sub-v2 button').forEach(b => b.addEventListener('click', () => mostrarPanelV2(b.dataset.panel)));
+document.querySelectorAll('.lateral [data-panel], .barra-inferior [data-panel], .hoja-mas [data-panel]')
+  .forEach(b => b.addEventListener('click', () => mostrarPanelV2(b.dataset.panel)));
+
+// --- hoja "Más" (celular) ---
+function abrirHojaMas() {
+  document.getElementById('hoja-mas').hidden = false;
+  document.getElementById('hoja-fondo').hidden = false;
+  document.getElementById('btn-mas').setAttribute('aria-expanded', 'true');
+  document.querySelector('.hoja-mas [data-panel]')?.focus();
+}
+function cerrarHojaMas() {
+  document.getElementById('hoja-mas').hidden = true;
+  document.getElementById('hoja-fondo').hidden = true;
+  document.getElementById('btn-mas').setAttribute('aria-expanded', 'false');
+}
+document.getElementById('btn-mas').addEventListener('click', () => {
+  if (document.getElementById('hoja-mas').hidden) abrirHojaMas(); else cerrarHojaMas();
+});
+document.getElementById('hoja-fondo').addEventListener('click', cerrarHojaMas);
 
 // --- sucursal de esta computadora ---
 const inputSucursalV2 = document.getElementById('v2-sucursal');
@@ -995,7 +1283,7 @@ async function cargarCaja() {
     posMenu = JSON.parse(menuGuardado); posFormas = JSON.parse(formasGuardadas);
   }
   document.getElementById('pos-imprimir').checked = leerLocal('pos-imprimir') === '1';
-  pintarPlatillos(); pintarFormas(); pintarOrden(); cargarVentasHoy();
+  pintarChips(); pintarPlatillos(); pintarFormas(); pintarOrden(); cargarVentasHoy();
 }
 
 // En pedidos de Uber, DiDi o Rappi se cobra el precio de las apps (si el
@@ -1003,6 +1291,18 @@ async function cargarCaja() {
 const PLATAFORMAS_APPS = ['Uber', 'DiDi', 'Rappi'];
 function precioDe(m, forma = posForma) {
   return PLATAFORMAS_APPS.includes(forma) && m.precio_plataforma ? m.precio_plataforma : m.precio;
+}
+
+let posCategoria = 'Todos';
+function pintarChips() {
+  const cats = ['Todos', ...new Set(posMenu.map(m => m.categoria || 'Otros'))];
+  if (!cats.includes(posCategoria)) posCategoria = 'Todos';
+  const box = document.getElementById('pos-chips');
+  box.innerHTML = posMenu.length ? cats.map(c => `<button class="chip ${c === posCategoria ? 'activo' : ''}" aria-pressed="${c === posCategoria}">${esc(c)}</button>`).join('') : '';
+  box.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
+    posCategoria = b.textContent;
+    pintarChips(); pintarPlatillos();
+  }));
 }
 
 function pintarPlatillos() {
@@ -1015,6 +1315,7 @@ function pintarPlatillos() {
   const grupos = {};
   for (const m of posMenu) {
     if (q && !m.nombre.toLowerCase().includes(q) && !m.clave.toLowerCase().includes(q)) continue;
+    if (!q && posCategoria !== 'Todos' && (m.categoria || 'Otros') !== posCategoria) continue;
     (grupos[m.categoria || 'Otros'] ||= []).push(m);
   }
   box.innerHTML = Object.entries(grupos).map(([cat, ms]) => `
@@ -1079,11 +1380,32 @@ function pintarOrden() {
     cambio.textContent = '';
   }
   const efectivoCorto = posForma === 'Efectivo' && !isNaN(recibido) && recibido < total;
+  const piezas = [...posOrden.values()].reduce((a, n) => a + n, 0);
+  document.getElementById('pos-barra').hidden = !posOrden.size;
+  document.getElementById('pos-barra-total').textContent = fmtMoneda(total);
+  document.getElementById('pos-barra-n').textContent = piezas ? `· ${piezas} ${piezas === 1 ? 'platillo' : 'platillos'}${PLATAFORMAS_APPS.includes(posForma) ? ' · ' + posForma : ''}` : '';
+  const aviso = document.getElementById('pos-aviso-apps');
+  aviso.hidden = !PLATAFORMAS_APPS.includes(posForma);
+  if (!aviso.hidden) aviso.innerHTML = `Pedido de <b>${esc(posForma)}</b>: se cobra el <b>Precio apps</b> de cada platillo.`;
   const boton = document.getElementById('pos-cobrar');
   boton.disabled = !posOrden.size || !posForma || !sucursalV2() || efectivoCorto;
   boton.textContent = !sucursalV2() ? 'Escribe la sucursal arriba' : !posForma && posOrden.size ? 'Elige la forma de pago' : `Cobrar ${posOrden.size ? fmtMoneda(total) : ''}`;
 }
 document.getElementById('pos-recibido').addEventListener('input', pintarOrden);
+
+// En celular la orden es un panel que sube desde abajo.
+function abrirOrden() {
+  document.getElementById('pos-orden').classList.add('abierta');
+  document.getElementById('pos-fondo').hidden = false;
+  document.getElementById('pos-cerrar').focus();
+}
+function cerrarOrden() {
+  document.getElementById('pos-orden').classList.remove('abierta');
+  document.getElementById('pos-fondo').hidden = true;
+}
+document.getElementById('pos-barra').addEventListener('click', abrirOrden);
+document.getElementById('pos-cerrar').addEventListener('click', cerrarOrden);
+document.getElementById('pos-fondo').addEventListener('click', cerrarOrden);
 document.getElementById('pos-imprimir').addEventListener('change', e => guardarLocal('pos-imprimir', e.target.checked ? '1' : '0'));
 
 // --- cobro sin internet ---
@@ -1164,7 +1486,7 @@ document.getElementById('pos-cobrar').addEventListener('click', async () => {
     const venta = await postJSON('/api/v2/ventas', payload);
     mensaje.innerHTML = `<span class="dif-ok">Folio ${venta.folio} cobrado: ${fmtMoneda(venta.total)}</span>` + (venta.cambio != null ? ` · Cambio: <b>${fmtMoneda(venta.cambio)}</b>` : '');
     if (document.getElementById('pos-imprimir').checked) imprimirVenta(venta, true, true);
-    limpiarOrden(); cargarVentasHoy(); sincronizarPendientes();
+    limpiarOrden(); cerrarOrden(); cargarVentasHoy(); sincronizarPendientes();
   } catch (err) {
     if (err instanceof TypeError) {
       // Sin internet: la venta se cobra igual y queda guardada aquí.
@@ -1172,7 +1494,7 @@ document.getElementById('pos-cobrar').addEventListener('click', async () => {
       const venta = ventaLocal(payload);
       mensaje.innerHTML = `<span class="dif-ok">Cobrado sin internet: ${fmtMoneda(venta.total)}</span>` + (venta.cambio != null ? ` · Cambio: <b>${fmtMoneda(venta.cambio)}</b>` : '') + '. Se sube sola al volver la conexión.';
       if (document.getElementById('pos-imprimir').checked) imprimirVenta(venta, true, true);
-      limpiarOrden(); pintarPendientes(); cargarVentasHoy();
+      limpiarOrden(); cerrarOrden(); pintarPendientes(); cargarVentasHoy();
     } else {
       mensaje.innerHTML = `<span class="dif-mal">No se cobró: ${esc(err.message)}</span>`;
       pintarOrden();
@@ -1192,7 +1514,7 @@ async function cargarVentasHoy() {
     ventasHoy = [];
     if (!(err instanceof TypeError)) { tbody.innerHTML = `<tr><td colspan="6">No se pudieron cargar: ${esc(err.message)}</td></tr>`; return; }
   }
-  const puedeCancelar = yo.rol !== 'cajero';
+  const puedeCancelar = true;
   tbody.innerHTML = pendientes.map(v => `
     <tr><td>${esc(v.folio)}</td><td>${esc(v.hora)}</td>
       <td>${v.items.map(i => `${i.cantidad}× ${esc(i.nombre)}`).join(', ')}</td>
@@ -1283,87 +1605,117 @@ async function imprimirVenta(v, ticket, comanda) {
 }
 
 // --- corte del día ---
+// Cuadre del efectivo: verde si cuadra (diferencia de $20 o menos, la misma
+// tolerancia del resumen del día), rojo si hay sobrante o faltante.
+const TOLERANCIA_EFECTIVO = 20;
+function badgeCuadre(diferencia) {
+  if (diferencia == null || isNaN(diferencia)) return '<span class="insignia estado-sin">Captura lo contado</span>';
+  if (Math.abs(diferencia) < 0.01) return '<span class="insignia estado-ok">Cuadra</span>';
+  if (Math.abs(diferencia) <= TOLERANCIA_EFECTIVO) return `<span class="insignia estado-ok">Cuadra · diferencia de ${fmtMoneda(Math.abs(diferencia))}</span>`;
+  return diferencia > 0
+    ? `<span class="insignia estado-alerta">Sobrante de ${fmtMoneda(diferencia)}</span>`
+    : `<span class="insignia estado-alerta">Faltante de ${fmtMoneda(-diferencia)}</span>`;
+}
+
+let categoriasGasto = null;
 async function cargarCorte() {
   const inputFecha = document.getElementById('corte-fecha');
   if (!inputFecha.value) inputFecha.value = hoyLocal();
   const box = document.getElementById('corte-resultado');
   if (!sucursalV2()) { box.innerHTML = '<div class="advertencia">Escribe la sucursal arriba.</div>'; return; }
-  let c;
+  const qs = `fecha=${inputFecha.value}&sucursal=${encodeURIComponent(sucursalV2())}`;
+  let c, salidas;
   try {
-    c = await pedirJSON(`/api/v2/corte?fecha=${inputFecha.value}&sucursal=${encodeURIComponent(sucursalV2())}`);
+    [c, salidas] = await Promise.all([pedirJSON(`/api/v2/corte?${qs}`), pedirJSON(`/api/v2/salidas?${qs}`)]);
+    if (!categoriasGasto) categoriasGasto = await pedirJSON('/api/v2/categorias-gasto');
   } catch (err) { box.innerHTML = `<div class="advertencia">${esc(err.message)}</div>`; return; }
   const e = c.efectivo;
-  let dif = '<span class="subtitulo">Captura el efectivo contado para ver si cuadra.</span>';
-  if (e.diferencia != null) {
-    dif = Math.abs(e.diferencia) < 0.01 ? '<span class="dif-ok">✓ Cuadra exacto</span>'
-      : e.diferencia > 0 ? `<span class="dif-mal">Sobran ${fmtMoneda(e.diferencia)}</span>`
-      : `<span class="dif-mal">Faltan ${fmtMoneda(-e.diferencia)}</span>`;
-  }
   box.innerHTML = `
     <div class="kpis">
       <div class="kpi"><b>${fmtMoneda(c.total_vendido)}</b><span>Vendido</span></div>
       <div class="kpi"><b>${c.num_ventas}</b><span>Ventas</span></div>
       <div class="kpi"><b>${c.num_canceladas}</b><span>Canceladas</span></div>
     </div>
+
+    <section class="tarjeta-cuadre" id="corte-cuadre">
+      <div class="cuadre-cab"><h3>Efectivo en caja</h3><span id="corte-badge">${badgeCuadre(e.diferencia)}</span></div>
+      <dl class="cuadre-cuentas">
+        <div><dt>Ventas en efectivo</dt><dd>${fmtMoneda(e.ventas_en_efectivo)}</dd></div>
+        <div><dt>Menos salidas de efectivo (${salidas.length})</dt><dd>${fmtMoneda(-e.salidas_registradas)}</dd></div>
+        <div class="total"><dt>Debe haber en caja</dt><dd>${fmtMoneda(e.esperado)}</dd></div>
+      </dl>
+      <div class="cuadre-captura">
+        <div><label for="corte-contado">Efectivo contado</label><input type="number" id="corte-contado" min="0" step="0.5" inputmode="decimal" value="${e.contado ?? ''}" placeholder="0.00"></div>
+        <div class="crece"><label for="corte-notas">Notas</label><input type="text" id="corte-notas" value="${esc(e.notas || '')}" placeholder="Opcional"></div>
+        <button class="btn-naranja" id="corte-guardar">Guardar conteo</button>
+      </div>
+    </section>
+
+    <section class="bloque-salidas" id="corte-salidas">
+      <div class="cuadre-cab"><h3>Salidas de efectivo del día</h3>
+        <button class="btn-fantasma btn-chico" id="salida-nueva" aria-expanded="false" aria-controls="salida-form">+ Registrar salida de efectivo</button></div>
+      <form class="filtros" id="salida-form" hidden>
+        <div class="crece"><label for="salida-concepto">Concepto</label><input type="text" id="salida-concepto" placeholder="Ej. Compra de hielo" required></div>
+        <div><label for="salida-categoria">Categoría</label><select id="salida-categoria">${categoriasGasto.map(g => `<option>${esc(g.nombre)}</option>`).join('')}</select></div>
+        <div><label for="salida-monto">Monto</label><input type="number" id="salida-monto" min="0" step="0.5" inputmode="decimal" placeholder="0.00" required></div>
+        <button class="btn-naranja" type="submit">Guardar salida</button>
+        <button class="btn-fantasma" type="button" id="salida-cancelar">Cancelar</button>
+      </form>
+      ${salidas.length ? `<table><thead><tr><th>Concepto</th><th>Categoría</th><th>Monto</th><th></th></tr></thead><tbody>
+        ${salidas.map(x => `<tr><td>${esc(x.concepto)}</td><td>${esc(x.categoria)}</td><td>${fmtMoneda(x.monto)}</td>
+          <td><button class="btn-quitar" data-salida="${x.id}" aria-label="Borrar salida ${esc(x.concepto)}">Borrar</button></td></tr>`).join('')}
+      </tbody></table>` : '<p class="subtitulo">Sin salidas registradas este día.</p>'}
+    </section>
+
     <h3>Por forma de pago</h3>
-    <table><thead><tr><th>Forma de pago</th><th>Llega a</th><th>Ventas</th><th>Total</th></tr></thead><tbody>
+    <div class="tabla-scroll"><table><thead><tr><th>Forma de pago</th><th>Llega a</th><th>Ventas</th><th>Total</th></tr></thead><tbody>
       ${c.por_forma_pago.map(f => `<tr><td>${esc(f.forma_pago)}</td><td>${esc(f.cuenta)}</td><td>${f.num_ventas}</td><td>${fmtMoneda(f.total)}</td></tr>`).join('')}
-    </tbody></table>
-    <h3>Efectivo</h3>
-    <table><tbody>
-      <tr><td>Ventas en efectivo</td><td>${fmtMoneda(e.ventas_en_efectivo)}</td></tr>
-      <tr><td>Menos salidas registradas ese día</td><td>${fmtMoneda(-e.salidas_registradas)}</td></tr>
-      <tr><td><b>Debe haber en caja</b></td><td><b>${fmtMoneda(e.esperado)}</b></td></tr>
-      <tr><td>Contado</td><td>${e.contado != null ? fmtMoneda(e.contado) : '—'}</td></tr>
-      <tr><td>Resultado</td><td>${dif}</td></tr>
-    </tbody></table>
-    <div class="filtros">
-      <div><label for="corte-contado">Efectivo contado en caja</label><input type="number" id="corte-contado" min="0" step="0.5" value="${e.contado ?? ''}"></div>
-      <div style="flex:1"><label for="corte-notas">Notas</label><input type="text" id="corte-notas" style="width:100%; box-sizing:border-box" value="${esc(e.notas || '')}"></div>
-      <button class="btn-naranja" id="corte-guardar">Guardar conteo</button>
-    </div>
+    </tbody></table></div>
     <h3>Platillos vendidos</h3>
-    <table><thead><tr><th>Platillo</th><th>Cantidad</th><th>Importe</th></tr></thead><tbody>
+    <div class="tabla-scroll"><table><thead><tr><th>Platillo</th><th>Cantidad</th><th>Importe</th></tr></thead><tbody>
       ${c.platillos.map(p => `<tr><td>${esc(p.nombre)}</td><td>${p.cantidad}</td><td>${fmtMoneda(p.importe)}</td></tr>`).join('') || '<tr><td colspan="3">Sin ventas este día.</td></tr>'}
-    </tbody></table>`;
+    </tbody></table></div>`;
+
+  // badge en vivo mientras se escribe lo contado
+  const inputContado = document.getElementById('corte-contado');
+  inputContado.addEventListener('input', () => {
+    const v = inputContado.value;
+    document.getElementById('corte-badge').innerHTML = badgeCuadre(v === '' ? null : Number(v) - e.esperado);
+  });
   document.getElementById('corte-guardar').addEventListener('click', async () => {
-    const contado = document.getElementById('corte-contado').value;
-    if (contado === '') { alert('Captura el efectivo contado.'); return; }
+    if (inputContado.value === '') { inputContado.focus(); return; }
     try {
-      await postJSON('/api/v2/corte', { fecha: inputFecha.value, sucursal: sucursalV2(), efectivo_contado: contado, notas: document.getElementById('corte-notas').value });
+      await postJSON('/api/v2/corte', { fecha: inputFecha.value, sucursal: sucursalV2(), efectivo_contado: inputContado.value, notas: document.getElementById('corte-notas').value });
       cargarCorte();
     } catch (err) { alert(err.message); }
   });
+
+  // salidas de efectivo
+  const form = document.getElementById('salida-form');
+  const botonNueva = document.getElementById('salida-nueva');
+  const alternar = abrir => {
+    form.hidden = !abrir; botonNueva.setAttribute('aria-expanded', String(abrir));
+    if (abrir) document.getElementById('salida-concepto').focus();
+  };
+  botonNueva.addEventListener('click', () => alternar(form.hidden));
+  document.getElementById('salida-cancelar').addEventListener('click', () => alternar(false));
+  form.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    try {
+      await postJSON('/api/v2/salidas', {
+        fecha: inputFecha.value, sucursal: sucursalV2(), concepto: document.getElementById('salida-concepto').value,
+        categoria: document.getElementById('salida-categoria').value, monto: document.getElementById('salida-monto').value,
+      });
+      cargarCorte();
+    } catch (err) { alert(err.message); }
+  });
+  box.querySelectorAll('[data-salida]').forEach(b => b.addEventListener('click', async () => {
+    if (!confirm('¿Borrar esta salida de efectivo?')) return;
+    try { await pedirJSON(`/api/v2/salidas/${b.dataset.salida}`, { method: 'DELETE' }); cargarCorte(); }
+    catch (err) { alert(err.message); }
+  }));
 }
 document.getElementById('corte-fecha').addEventListener('change', cargarCorte);
-
-document.getElementById('v2-corte-archivo').addEventListener('change', e => {
-  document.getElementById('v2-corte-nombre').textContent = e.target.files[0] ? e.target.files[0].name : '';
-});
-document.getElementById('v2-inventario-btn').addEventListener('click', async () => {
-  const box = document.getElementById('v2-inventario-resultado');
-  const archivo = document.getElementById('v2-corte-archivo').files[0];
-  if (!archivo) { box.innerHTML = '<div class="advertencia">Elige primero el formato de corte.</div>'; return; }
-  if (!sucursalV2()) { box.innerHTML = '<div class="advertencia">Escribe la sucursal arriba.</div>'; return; }
-  const datos = new FormData();
-  datos.append('formato_corte', archivo);
-  datos.append('fecha', document.getElementById('corte-fecha').value || hoyLocal());
-  datos.append('sucursal', sucursalV2());
-  box.innerHTML = '<p class="subtitulo">Comparando…</p>';
-  let r;
-  try { r = await pedirJSON('/api/v2/inventario', { method: 'POST', body: datos }); }
-  catch (err) { box.innerHTML = `<div class="advertencia">${esc(err.message)}</div>`; return; }
-  let html = `<table><thead><tr><th>Insumo</th><th>Real</th><th>Teórico</th><th>Diferencia</th></tr></thead><tbody>`;
-  for (const f of ordenarInsumos(r.comparativo)) {
-    html += `<tr class="${f.alerta ? 'alerta' : ''}"><td>${esc(f.insumo)}</td><td>${num(f.consumo_real)}</td><td>${num(f.consumo_teorico)}</td>
-      <td>${typeof f.diferencia === 'number' ? num(f.diferencia) : esc(f.diferencia)}${f.alerta ? ' <span class="pill pill-mal">fuera de tolerancia</span>' : ''}</td></tr>`;
-  }
-  html += '</tbody></table>';
-  if (r.platillos_no_identificados.length) {
-    html += `<div class="advertencia">Platillos sin receta ligada (no cuentan en el teórico): ${r.platillos_no_identificados.map(p => `${esc(p.nombre)} (${p.cantidad})`).join(', ')}. Lígalos en <b>Menú y precios</b>, columna Receta.</div>`;
-  }
-  box.innerHTML = html;
-});
 
 // --- resumen del día (semáforo por sucursal) ---
 const ESTADOS = {
@@ -1380,7 +1732,7 @@ async function cargarResumen() {
   let r;
   try { r = await pedirJSON(`/api/v2/resumen-dia?fecha=${inputFecha.value}`); }
   catch (err) { box.innerHTML = `<div class="advertencia">${esc(err.message)}</div>`; return; }
-  if (!r.sucursales.length) { box.innerHTML = '<p class="subtitulo">Todavía no hay ventas ni conteos en la Versión 2.</p>'; return; }
+  if (!r.sucursales.length) { box.innerHTML = '<p class="subtitulo">Todavía no hay ventas ni conteos registrados.</p>'; return; }
   box.innerHTML = `<div class="tarjetas-sucursal">${r.sucursales.map(s => `
     <article class="tarjeta-sucursal borde-${s.general}">
       <div class="ts-cab"><h3>${esc(s.sucursal)}</h3>${insignia(s.general)}</div>
@@ -1422,38 +1774,48 @@ function pintarInventarioDia(r) {
   box.innerHTML = `
     <table class="tabla-conteo"><thead><tr><th>Producto</th><th>Inicial</th><th>Entró (compras)</th><th>Final (conteo)</th><th>Se usó</th></tr></thead><tbody>
     ${r.productos.map(p => `<tr data-producto="${esc(p.producto)}">
-      <td><b>${esc(nombreProducto(p.producto))}</b> <span class="unidad">${esc(p.unidad)}</span></td>
-      <td><input type="number" min="0" step="any" data-campo="inicial" value="${valor(p.inicial)}" placeholder="—">
+      <td class="celda-producto"><b>${esc(nombreProducto(p.producto))}</b> <span class="unidad">${esc(p.unidad)}</span></td>
+      <td data-label="Inicial"><input type="number" min="0" step="any" inputmode="decimal" data-campo="inicial" value="${valor(p.inicial)}" placeholder="—" aria-label="${esc(nombreProducto(p.producto))}: inicial">
         ${p.inicial_sugerido ? '<div class="nota-celda">del cierre de ayer</div>' : ''}</td>
-      <td><input type="number" min="0" step="any" data-campo="entrada" value="${valor(p.entrada)}" placeholder="0"></td>
-      <td><input type="number" min="0" step="any" data-campo="final" value="${valor(p.final)}" placeholder="—"></td>
-      <td class="consumo">${p.consumo != null ? num(p.consumo) : '—'}</td>
+      <td data-label="Entró"><input type="number" min="0" step="any" inputmode="decimal" data-campo="entrada" value="${valor(p.entrada)}" placeholder="0" aria-label="${esc(nombreProducto(p.producto))}: entró de compras"></td>
+      <td data-label="Final"><input type="number" min="0" step="any" inputmode="decimal" data-campo="final" value="${valor(p.final)}" placeholder="—" aria-label="${esc(nombreProducto(p.producto))}: conteo final"></td>
+      <td class="consumo" data-label="Se usó">${p.consumo != null ? num(p.consumo) : '—'}</td>
     </tr>`).join('')}
     </tbody></table>
     <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap">
       <button class="btn-naranja" id="invdia-guardar">Guardar conteo</button>
       <span class="subtitulo" id="invdia-mensaje" style="margin:0">${r.capturado ? 'Conteo guardado. Puedes corregirlo y volver a guardar.' : 'Todavía no se guarda el conteo de este día.'}</span>
     </div>`;
-  // "Se usó" se recalcula mientras se escribe
+  // "Se usó" se recalcula mientras se escribe, y aparece la barra de guardar
+  const barra = document.getElementById('invdia-barra');
+  barra.hidden = true;
   box.querySelectorAll('tr[data-producto]').forEach(tr => tr.querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => {
     const v = c => tr.querySelector(`[data-campo="${c}"]`).value;
     const celda = tr.querySelector('.consumo');
     celda.textContent = v('inicial') !== '' && v('final') !== '' ? num(Number(v('inicial')) + Number(v('entrada') || 0) - Number(v('final'))) : '—';
+    tr.classList.add('modificada');
+    barra.hidden = false;
   })));
-  document.getElementById('invdia-guardar').addEventListener('click', async () => {
-    const productos = [...box.querySelectorAll('tr[data-producto]')].map(tr => ({
-      producto: tr.dataset.producto,
-      inicial: tr.querySelector('[data-campo="inicial"]').value,
-      entrada: tr.querySelector('[data-campo="entrada"]').value,
-      final: tr.querySelector('[data-campo="final"]').value,
-    }));
-    try {
-      const nuevo = await postJSON('/api/v2/inventario-dia', { fecha: document.getElementById('invdia-fecha').value, sucursal: sucursalV2(), productos });
-      pintarInventarioDia(nuevo);
-      document.getElementById('invdia-mensaje').innerHTML = '<span class="dif-ok">✓ Conteo guardado</span>';
-    } catch (err) { document.getElementById('invdia-mensaje').innerHTML = `<span class="dif-mal">${esc(err.message)}</span>`; }
-  });
+  document.getElementById('invdia-guardar').addEventListener('click', guardarConteoDia);
+  pintarComparativoDia(r);
+}
 
+async function guardarConteoDia() {
+  const box = document.getElementById('invdia-conteo');
+  const productos = [...box.querySelectorAll('tr[data-producto]')].map(tr => ({
+    producto: tr.dataset.producto,
+    inicial: tr.querySelector('[data-campo="inicial"]').value,
+    entrada: tr.querySelector('[data-campo="entrada"]').value,
+    final: tr.querySelector('[data-campo="final"]').value,
+  }));
+  try {
+    const nuevo = await postJSON('/api/v2/inventario-dia', { fecha: document.getElementById('invdia-fecha').value, sucursal: sucursalV2(), productos });
+    pintarInventarioDia(nuevo);
+    document.getElementById('invdia-mensaje').innerHTML = '<span class="dif-ok">✓ Conteo guardado</span>';
+  } catch (err) { document.getElementById('invdia-mensaje').innerHTML = `<span class="dif-mal">${esc(err.message)}</span>`; }
+}
+
+function pintarComparativoDia(r) {
   const comp = document.getElementById('invdia-comparativo');
   if (!r.comparativo) {
     comp.innerHTML = `<h3>Lo cobrado contra lo que se usó</h3><p class="subtitulo">${r.capturado ? 'No hay ventas de la caja este día para comparar.' : 'Aparece aquí en cuanto guardes el conteo (y haya ventas en la caja ese día).'}</p>`;
@@ -1468,6 +1830,7 @@ function pintarInventarioDia(r) {
     ${r.pendientes.length ? `<div class="advertencia">Platillos vendidos sin receta (no cuentan en "debió usarse"): ${r.pendientes.map(p => `${esc(p.nombre)} (${p.cantidad})`).join(', ')}. Captura lo que llevan en <b>Menú y precios</b>.</div>` : ''}`;
 }
 document.getElementById('invdia-fecha').addEventListener('change', cargarInventarioDia);
+document.getElementById('invdia-guardar-barra').addEventListener('click', guardarConteoDia);
 
 // --- cuentas y Quicken ---
 function lunesDeEstaSemana() {
@@ -1594,20 +1957,23 @@ async function cargarMenuAdmin() {
 
   const q = document.getElementById('menu-buscar').value.trim().toLowerCase();
   const verInactivos = document.getElementById('menu-inactivos').checked;
+  const soloPendientes = document.getElementById('menu-con-pendientes').checked;
   const grupos = new Map();
   for (const m of menu) {
     if (!verInactivos && !m.activo) continue;
     if (q && !m.nombre.toLowerCase().includes(q) && !m.clave.toLowerCase().includes(q)) continue;
+    if (soloPendientes && !tienePendiente(m)) continue;
     const cat = m.categoria || 'Sin categoría';
     if (!grupos.has(cat)) grupos.set(cat, []);
     grupos.get(cat).push(m);
   }
   const opcionesCat = sel => [...categorias, ...(sel && !categorias.includes(sel) ? [sel] : [])]
     .map(c => `<option ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join('') + (sel ? '' : '<option selected value="">Sin categoría</option>');
+  const ETIQUETAS = { carne: 'Carne (g)', pastor: 'Pastor (g)', queso: 'Queso (g)', tortillas: 'Tortillas (pz)', telera: 'Telera (pz)', refrescos: 'Refresco (pz)' };
   const celda = (m, insumo, factor) => {
     const v = m.insumos[insumo];
     const mostrado = v ? Math.round(v * factor * 1000) / 1000 : '';
-    return `<td><input type="number" min="0" step="any" class="num-insumo" data-insumo="${insumo}" data-factor="${factor}" value="${mostrado}" placeholder="—"></td>`;
+    return `<td class="celda-receta" data-label="${ETIQUETAS[insumo]}"><input type="number" min="0" step="any" inputmode="decimal" class="num-insumo" data-insumo="${insumo}" data-factor="${factor}" value="${mostrado}" placeholder="—" aria-label="${esc(m.nombre)}: ${ETIQUETAS[insumo]}"></td>`;
   };
   box.innerHTML = [...grupos].map(([cat, items]) => `
     <section class="cat-menu">
@@ -1618,22 +1984,29 @@ async function cargarMenuAdmin() {
       </tr></thead><tbody>
       ${items.map(m => `<tr data-clave="${esc(m.clave)}" class="${m.activo ? '' : 'inactivo'}">
         <td class="celda-platillo">
-          <input type="text" data-campo="nombre" value="${esc(m.nombre)}">
+          <input type="text" data-campo="nombre" value="${esc(m.nombre)}" aria-label="Nombre del platillo">
           <div class="platillo-meta"><span class="clave-chip" title="Clave (la misma de Wansoft)">${esc(m.clave)}</span>
             ${masBaratoEnApps(m) ? '<span class="pill" style="background:var(--ambar-suave);color:var(--ambar)" title="En las apps debería costar más que en el local, por las comisiones">más barato en apps</span>' : ''}
             <select data-campo="categoria" aria-label="Categoría">${opcionesCat(m.categoria)}</select></div>
+          <button type="button" class="btn-ver-receta" aria-expanded="false">Ver receta</button>
         </td>
-        <td><input type="number" min="0" step="0.5" data-campo="precio" value="${m.precio ?? ''}" placeholder="—"></td>
-        <td><input type="number" min="0" step="0.5" data-campo="precio_plataforma" value="${m.precio_plataforma ?? ''}" placeholder="igual" title="Precio en Uber, DiDi y Rappi. Vacío = el mismo del local."></td>
+        <td data-label="Precio"><input type="number" min="0" step="0.5" inputmode="decimal" data-campo="precio" value="${m.precio ?? ''}" placeholder="—" aria-label="${esc(m.nombre)}: precio"></td>
+        <td data-label="Precio apps"><input type="number" min="0" step="0.5" inputmode="decimal" data-campo="precio_plataforma" value="${m.precio_plataforma ?? ''}" placeholder="igual" title="Precio en Uber, DiDi y Rappi. Vacío = el mismo del local." aria-label="${esc(m.nombre)}: precio en apps"></td>
         ${celda(m, 'carne', 1000)}${celda(m, 'pastor', 1000)}${celda(m, 'queso', 1000)}
         ${celda(m, 'tortillas', 1)}${celda(m, 'telera', 1)}${celda(m, 'refrescos', 1)}
-        <td><input type="checkbox" data-campo="activo" ${m.activo ? 'checked' : ''} aria-label="En venta"></td>
-        <td><button class="btn-quitar" title="Quitar del menú" aria-label="Quitar ${esc(m.nombre)}">Quitar</button></td>
+        <td data-label="En venta" class="celda-venta"><input type="checkbox" data-campo="activo" ${m.activo ? 'checked' : ''} aria-label="${esc(m.nombre)}: en venta"></td>
+        <td class="celda-quitar"><button class="btn-quitar" title="Quitar del menú" aria-label="Quitar ${esc(m.nombre)}">Quitar</button></td>
       </tr>`).join('')}
       </tbody></table></div>
     </section>`).join('') || '<p class="subtitulo">No hay platillos que coincidan.</p>';
 
   box.querySelectorAll('tr[data-clave]').forEach(tr => {
+    const verReceta = tr.querySelector('.btn-ver-receta');
+    verReceta.addEventListener('click', () => {
+      const abierta = tr.classList.toggle('receta-abierta');
+      verReceta.setAttribute('aria-expanded', String(abierta));
+      verReceta.textContent = abierta ? 'Ocultar receta' : 'Ver receta';
+    });
     tr.querySelectorAll('input, select').forEach(el => el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', () => {
       tr.classList.add('modificada');
       actualizarBotonGuardarMenu();
@@ -1653,18 +2026,39 @@ let menuCategorias = [];
 // Pendientes del menú que se detectan solos y desaparecen al corregirlos.
 // En las apps todo debería costar más que en el local, por las comisiones.
 const masBaratoEnApps = m => m.activo && m.precio > 0 && m.precio_plataforma > 0 && m.precio_plataforma < m.precio;
+const tienePendiente = m => masBaratoEnApps(m) || (m.activo && !(m.precio > 0)) || (m.activo && m.precio > 0 && !(m.precio_plataforma > 0));
 function pintarPendientesMenu(menu) {
   const activos = menu.filter(m => m.activo);
-  const nombres = lista => lista.map(m => esc(m.nombre)).join(', ');
+  const enlace = (m, campo, texto) => `<button type="button" class="enlace-pendiente" data-ir-clave="${esc(m.clave)}" data-ir-campo="${campo}">${texto || esc(m.nombre)}</button>`;
+  const nombres = (lista, campo) => lista.map(m => enlace(m, campo)).join(', ');
   const baratos = activos.filter(masBaratoEnApps);
   const sinPrecio = activos.filter(m => !(m.precio > 0));
   const sinApps = activos.filter(m => m.precio > 0 && !(m.precio_plataforma > 0));
   const items = [];
-  if (baratos.length) items.push(`<li><b>Más baratos en apps que en el local</b> (deberían costar más por las comisiones): ${baratos.map(m => `${esc(m.nombre)} (${fmtMoneda(m.precio_plataforma)} en apps contra ${fmtMoneda(m.precio)})`).join(', ')}.</li>`);
-  if (sinPrecio.length) items.push(`<li><b>En venta pero sin precio</b> (no aparecen en la caja): ${nombres(sinPrecio)}.</li>`);
-  if (sinApps.length) items.push(`<li><b>Sin precio en apps</b> (en Uber, DiDi y Rappi se cobran al precio del local): ${nombres(sinApps)}.</li>`);
-  document.getElementById('menu-pendientes').innerHTML = items.length
-    ? `<details class="advertencia pendientes-menu" open><summary>Pendientes del menú (${items.length})</summary><ul>${items.join('')}</ul></details>` : '';
+  if (baratos.length) items.push(`<li><b>Más baratos en apps que en el local</b> (deberían costar más por las comisiones): ${baratos.map(m => enlace(m, 'precio_plataforma', `${esc(m.nombre)} (${fmtMoneda(m.precio_plataforma)} en apps contra ${fmtMoneda(m.precio)})`)).join(', ')}.</li>`);
+  if (sinPrecio.length) items.push(`<li><b>En venta pero sin precio</b> (no aparecen en la caja): ${nombres(sinPrecio, 'precio')}.</li>`);
+  if (sinApps.length) items.push(`<li><b>Sin precio en apps</b> (en Uber, DiDi y Rappi se cobran al precio del local): ${nombres(sinApps, 'precio_plataforma')}.</li>`);
+  const box = document.getElementById('menu-pendientes');
+  box.innerHTML = items.length
+    ? `<details class="advertencia pendientes-menu" open><summary>Pendientes del menú (${items.length})</summary><ul>${items.join('')}</ul><p class="nota-pendientes">Toca un platillo para ir a editarlo.</p></details>` : '';
+  box.querySelectorAll('[data-ir-clave]').forEach(b => b.addEventListener('click', () => irAPlatillo(b.dataset.irClave, b.dataset.irCampo)));
+}
+
+// Lleva a la fila del platillo, la resalta y pone el cursor en el campo a corregir.
+async function irAPlatillo(clave, campo) {
+  let tr = document.querySelector(`#menu-editor tr[data-clave="${CSS.escape(clave)}"]`);
+  if (!tr) {
+    if (filasMenuModificadas().length && !confirm('Tienes cambios sin guardar. ¿Descartarlos?')) return;
+    document.getElementById('menu-buscar').value = '';
+    await cargarMenuAdmin();
+    tr = document.querySelector(`#menu-editor tr[data-clave="${CSS.escape(clave)}"]`);
+    if (!tr) return;
+  }
+  const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  tr.scrollIntoView({ block: 'center', behavior: reducido ? 'auto' : 'smooth' });
+  tr.classList.remove('enfocada'); void tr.offsetWidth; tr.classList.add('enfocada');
+  const input = tr.querySelector(`[data-campo="${campo}"]`);
+  if (input) setTimeout(() => input.focus({ preventScroll: true }), reducido ? 0 : 350);
 }
 function filasMenuModificadas() { return [...document.querySelectorAll('#menu-editor tr.modificada')]; }
 function actualizarBotonGuardarMenu() {
@@ -1703,6 +2097,10 @@ document.getElementById('menu-buscar').addEventListener('input', () => {
   if (filasMenuModificadas().length && !confirm('Tienes cambios sin guardar. ¿Descartarlos?')) return;
   cargarMenuAdmin();
 });
+document.getElementById('menu-con-pendientes').addEventListener('change', () => {
+  if (filasMenuModificadas().length && !confirm('Tienes cambios sin guardar. ¿Descartarlos?')) return;
+  cargarMenuAdmin();
+});
 document.getElementById('menu-inactivos').addEventListener('change', () => {
   if (filasMenuModificadas().length && !confirm('Tienes cambios sin guardar. ¿Descartarlos?')) return;
   cargarMenuAdmin();
@@ -1725,6 +2123,9 @@ document.getElementById('nuevo-guardar').addEventListener('click', async () => {
     if (tr) { tr.scrollIntoView({ block: 'center' }); tr.classList.add('recien'); }
   } catch (err) { mensaje.innerHTML = `<span class="dif-mal">${esc(err.message)}</span>`; }
 });
+
+document.getElementById('ir-compras').addEventListener('click', () => { mostrarVista('vista-compras'); cargarVistaCompras(); });
+document.getElementById('volver-pareto').addEventListener('click', () => mostrarPanelV2('v2-pareto'));
 
 // --- V2: respaldo diario en la computadora ---
 // El navegador solo puede descargar mientras la plataforma esta abierta, asi
@@ -1782,7 +2183,7 @@ async function cargarPareto() {
     return;
   }
   if (!r.num_compras_reales) {
-    box.innerHTML = `<div class="advertencia">Todavía no hay compras registradas en este periodo. El 80/20 se arma con lo que de verdad se compra: registra las compras en <b>Versión 1 → Compras</b> (con cantidad, unidad y precio total) y aquí aparecerá solo.</div>`;
+    box.innerHTML = `<div class="advertencia">Todavía no hay compras registradas en este periodo. El 80/20 se arma con lo que de verdad se compra: usa <b>Registrar compras</b> (con cantidad, unidad y precio total) y aquí aparecerá solo.</div>`;
     return;
   }
   const rc = r.resumen_clases;
@@ -1829,15 +2230,7 @@ document.querySelectorAll('#pareto-filtros .atajos button').forEach(btn => {
   });
 });
 
-document.getElementById('ir-inicio').addEventListener('click', () => {
-  if (yo.rol === 'cajero') return;
-  mostrarVista('vista-dashboard'); cargarDashboard();
-});
-document.getElementById('nav-dashboard').addEventListener('click', () => { mostrarVista('vista-dashboard'); cargarDashboard(); });
-document.getElementById('nav-inventario').addEventListener('click', () => mostrarVista('vista-inventario'));
-document.getElementById('nav-dinero').addEventListener('click', () => mostrarVista('vista-dinero'));
-document.getElementById('nav-compras').addEventListener('click', () => { mostrarVista('vista-compras'); cargarVistaCompras(); });
-document.getElementById('nav-historial').addEventListener('click', () => { mostrarVista('vista-historial'); mostrarHistorial(); });
+document.getElementById('ir-inicio').addEventListener('click', () => mostrarPanelV2(panelInicio()));
 document.getElementById('link-recetas').addEventListener('click', cargarRecetas);
 document.getElementById('link-categorias').addEventListener('click', () => { mostrarVista('vista-categorias'); cargarCategorias(); });
 document.getElementById('link-colchon').addEventListener('click', () => { mostrarVista('vista-colchon'); cargarVistaColchon(); });
@@ -3090,12 +3483,12 @@ document.querySelectorAll('#vista-dashboard .filtros .atajos button').forEach(bt
 
 // --- usuarios y permisos ---
 let yo = { rol: 'dueno', sucursal: '', maestro: true, roles: {} };
-const ROLES_ADMIN = ['dueno', 'administracion'];
+const ROLES_ADMIN = ['dueno'];
 
 async function cargarUsuarios() {
   const tbody = document.getElementById('usuarios-tabla');
   const opcionesRol = sel => Object.entries(yo.roles || {}).map(([k, v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
-  document.getElementById('nu-rol').innerHTML = opcionesRol('cajero');
+  document.getElementById('nu-rol').innerHTML = opcionesRol('sucursal');
   cargarSucursalesV2();
   let lista;
   try { lista = await pedirJSON('/api/usuarios'); } catch (err) { tbody.innerHTML = `<tr><td colspan="6">${esc(err.message)}</td></tr>`; return; }
@@ -3144,6 +3537,205 @@ document.getElementById('nu-crear').addEventListener('click', async () => {
   } catch (err) { mensaje.innerHTML = `<span class="dif-mal">${esc(err.message)}</span>`; }
 });
 
+// ======================= RECORRIDOS GUIADOS =======================
+// Spotlight: resalta un elemento, atenúa lo demás y explica en una tarjeta.
+// Se ve solo una vez por usuario y navegador (se puede repetir con "?").
+// Cada paso lista selectores en orden de preferencia: el primero visible
+// gana (así el mismo recorrido sirve en computadora y en celular).
+const TOURS = {
+  general: [
+    { sel: ['.lateral .sub-v2', '.barra-inferior'], titulo: 'El menú',
+      texto: 'Todas las secciones están aquí, agrupadas en Operación, Administración y Sistema. En celular, el menú está abajo; lo demás vive en "Más".' },
+    { sel: ['#v2-sucursal'], titulo: 'La sucursal de esta computadora',
+      texto: 'Lo que se cobra y se cuenta se guarda en esta sucursal. Se escribe una sola vez por computadora.' },
+    { sel: ['.lateral [data-panel="v2-caja"]', '.barra-inferior [data-panel="v2-caja"]'], titulo: 'Caja',
+      texto: 'Para cobrar: eliges los platillos, la forma de pago y cobras. Imprime el ticket del cliente y la comanda.' },
+    { sel: ['.lateral [data-panel="v2-corte"]', '.barra-inferior [data-panel="v2-corte"]'], titulo: 'Corte del día',
+      texto: 'Al cerrar: cuánto se vendió por forma de pago, las salidas de efectivo y si el efectivo contado cuadra.' },
+    { sel: ['.lateral [data-panel="v2-inventario"]', '.barra-inferior [data-panel="v2-inventario"]'], titulo: 'Inventario del día',
+      texto: 'El conteo de insumos. Al guardarlo, la plataforma compara lo cobrado contra lo que se usó y avisa si hay merma.' },
+  ],
+  'v2-caja': [
+    { sel: ['#pos-chips', '#pos-buscar'], titulo: 'Encuentra el platillo',
+      texto: 'Filtra por categoría o escribe el nombre. Toca un platillo para agregarlo a la orden.' },
+    { sel: ['#pos-formas'], titulo: 'Forma de pago',
+      texto: 'Si es Uber, DiDi o Rappi, la caja cobra en automático el "Precio apps" de cada platillo y lo avisa.' },
+    { sel: ['#pos-cobrar', '#pos-barra'], titulo: 'Cobrar',
+      texto: 'Revisa el total y cobra. En efectivo, captura lo recibido y te dice el cambio. Funciona aunque se caiga el internet.' },
+  ],
+  'v2-corte': [
+    { sel: ['#corte-fecha'], titulo: 'Elige el día', texto: 'Por default es hoy. Puedes revisar el corte de cualquier día anterior.' },
+    { sel: ['#corte-cuadre'], titulo: 'Efectivo en caja',
+      texto: 'Lo vendido en efectivo menos las salidas: eso debe haber en caja.' },
+    { sel: ['#corte-contado'], titulo: 'Captura lo contado',
+      texto: 'Al escribirlo, la etiqueta dice al instante si cuadra, si hay sobrante o si hay faltante. Luego guarda el conteo.' },
+    { sel: ['#salida-nueva'], titulo: 'Salidas de efectivo',
+      texto: 'Si se pagó algo con efectivo de la caja (hielo, gas…), regístralo aquí para que el corte cuadre.' },
+  ],
+  'v2-inventario': [
+    { sel: ['#invdia-fecha'], titulo: 'El día del conteo', texto: 'Por default es hoy.' },
+    { sel: ['.tabla-conteo tbody tr', '.tabla-conteo'], titulo: 'Captura el conteo',
+      texto: 'El inicial ya viene del cierre de ayer. Escribe lo que entró de compras y el conteo final; "Se usó" se calcula solo.' },
+    { sel: ['#invdia-guardar'], titulo: 'Guarda',
+      texto: 'Al guardar aparece la comparación contra lo cobrado. Si dejas cambios sin guardar, una barra te lo recuerda.' },
+  ],
+  'v2-menu': [
+    { sel: ['#menu-pendientes .pendientes-menu', '.barra-menu'], titulo: 'Pendientes del menú',
+      texto: 'Lo que falta corregir (sin precio, más barato en apps…). Toca un platillo para ir directo a editarlo.' },
+    { sel: ['#menu-buscar'], titulo: 'Busca o filtra', texto: 'Encuentra un platillo por nombre, o muestra solo los que tienen pendientes.' },
+    { sel: ['#menu-editor tr[data-clave]'], titulo: 'Edita en la fila',
+      texto: 'Nombre, precio en el local, precio en apps y lo que lleva (en gramos y piezas). En celular, "Ver receta" abre los insumos.' },
+    { sel: ['#menu-guardar'], titulo: 'Guarda los cambios', texto: 'Las filas cambiadas se marcan y se guardan juntas con este botón.' },
+  ],
+};
+
+const tourClave = id => `tour-visto:${yo.usuario || 'local'}:${id}`;
+const reducirMovimiento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let tourActivo = null;
+
+function esVisibleParaTour(el) {
+  if (!el || el.closest('[hidden]') || !el.getClientRects().length) return false;
+  const orden = el.closest('.pos-orden');
+  if (orden && window.matchMedia('(max-width: 900px)').matches && !orden.classList.contains('abierta')) return false;
+  return getComputedStyle(el).visibility !== 'hidden';
+}
+
+function iniciarTour(id, { automatico = false } = {}) {
+  if (tourActivo) return;
+  const pasos = (TOURS[id] || []).map(p => ({ ...p, el: p.sel.map(s => document.querySelector(s)).find(esVisibleParaTour) })).filter(p => p.el);
+  if (!pasos.length) return;
+  if (automatico) guardarLocal(tourClave(id), '1');
+  const raiz = document.createElement('div');
+  raiz.className = 'tour';
+  raiz.innerHTML = `<div class="tour-foco" aria-hidden="true"></div>
+    <div class="tour-tarjeta" role="dialog" aria-modal="true" aria-labelledby="tour-titulo" aria-describedby="tour-texto">
+      <p class="tour-paso" id="tour-paso"></p>
+      <h3 id="tour-titulo"></h3>
+      <p id="tour-texto"></p>
+      <div class="tour-botones">
+        <button class="tour-omitir" data-t="omitir">Omitir</button>
+        <span class="crece"></span>
+        <button class="btn-fantasma" data-t="atras">Atrás</button>
+        <button class="btn-naranja" data-t="siguiente">Siguiente</button>
+      </div>
+    </div>`;
+  document.body.appendChild(raiz);
+  const anterior = document.activeElement;
+  tourActivo = { id, pasos, i: 0, raiz, anterior };
+  raiz.addEventListener('click', ev => {
+    const t = ev.target.closest('[data-t]')?.dataset.t;
+    if (t === 'omitir') terminarTour();
+    else if (t === 'atras') moverTour(-1);
+    else if (t === 'siguiente') moverTour(1);
+  });
+  document.addEventListener('keydown', teclaTour, true);
+  window.addEventListener('resize', ubicarTour);
+  window.addEventListener('scroll', ubicarTour, true);
+  mostrarPasoTour();
+}
+
+function moverTour(delta) {
+  const t = tourActivo;
+  if (!t) return;
+  const nuevo = t.i + delta;
+  if (nuevo < 0) return;
+  if (nuevo >= t.pasos.length) { terminarTour(); return; }
+  t.i = nuevo;
+  mostrarPasoTour();
+}
+
+function mostrarPasoTour() {
+  const t = tourActivo, paso = t.pasos[t.i];
+  t.raiz.querySelector('#tour-paso').textContent = `${t.i + 1} de ${t.pasos.length}`;
+  t.raiz.querySelector('#tour-titulo').textContent = paso.titulo;
+  t.raiz.querySelector('#tour-texto').textContent = paso.texto;
+  t.raiz.querySelector('[data-t="atras"]').disabled = t.i === 0;
+  const siguiente = t.raiz.querySelector('[data-t="siguiente"]');
+  siguiente.textContent = t.i === t.pasos.length - 1 ? 'Terminar' : 'Siguiente';
+  paso.el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: reducirMovimiento() ? 'auto' : 'smooth' });
+  ubicarTour();
+  setTimeout(ubicarTour, reducirMovimiento() ? 0 : 320);
+  siguiente.focus({ preventScroll: true });
+}
+
+function ubicarTour() {
+  const t = tourActivo;
+  if (!t) return;
+  const r = t.pasos[t.i].el.getBoundingClientRect();
+  const m = 6, foco = t.raiz.querySelector('.tour-foco'), tarjeta = t.raiz.querySelector('.tour-tarjeta');
+  Object.assign(foco.style, { top: `${r.top - m}px`, left: `${r.left - m}px`, width: `${r.width + 2 * m}px`, height: `${r.height + 2 * m}px` });
+  const vw = window.innerWidth, vh = window.innerHeight, gutter = 16;
+  const ancho = Math.min(360, vw - 2 * gutter);
+  tarjeta.style.width = `${ancho}px`;
+  const alto = tarjeta.offsetHeight;
+  let top = r.bottom + m + 12;
+  if (top + alto > vh - gutter) top = r.top - m - 12 - alto;          // no cabe abajo: arriba
+  if (top < gutter) top = Math.max(gutter, vh - alto - gutter - (window.matchMedia('(max-width: 900px)').matches ? 72 : 0));
+  let left = r.left + r.width / 2 - ancho / 2;
+  left = Math.max(gutter, Math.min(left, vw - ancho - gutter));
+  Object.assign(tarjeta.style, { top: `${top}px`, left: `${left}px` });
+}
+
+function teclaTour(ev) {
+  if (!tourActivo) return;
+  if (ev.key === 'Escape') { ev.preventDefault(); terminarTour(); }
+  else if (ev.key === 'ArrowRight') { ev.preventDefault(); moverTour(1); }
+  else if (ev.key === 'ArrowLeft') { ev.preventDefault(); moverTour(-1); }
+  else if (ev.key === 'Tab') {
+    // el foco no sale de la tarjeta mientras el recorrido está abierto
+    const botones = [...tourActivo.raiz.querySelectorAll('button:not(:disabled)')];
+    const i = botones.indexOf(document.activeElement);
+    ev.preventDefault();
+    botones[(i + (ev.shiftKey ? -1 : 1) + botones.length) % botones.length].focus();
+  }
+}
+
+function terminarTour() {
+  const t = tourActivo;
+  if (!t) return;
+  guardarLocal(tourClave(t.id), '1');
+  t.raiz.remove();
+  tourActivo = null;
+  document.removeEventListener('keydown', teclaTour, true);
+  window.removeEventListener('resize', ubicarTour);
+  window.removeEventListener('scroll', ubicarTour, true);
+  if (t.anterior && document.contains(t.anterior)) t.anterior.focus({ preventScroll: true });
+}
+
+// Primera vez: el recorrido general; después, el de cada pantalla la primera vez que se abre.
+function tourAutomatico(panel) {
+  if (tourActivo) return;
+  const esperar = reducirMovimiento() ? 50 : 250;
+  if (!leerLocal(tourClave('general'))) { setTimeout(() => iniciarTour('general', { automatico: true }), esperar); return; }
+  if (TOURS[panel] && !leerLocal(tourClave(panel))) setTimeout(() => iniciarTour(panel, { automatico: true }), esperar);
+}
+
+// --- botón "?" ---
+const botonAyuda = document.getElementById('btn-ayuda'), menuAyuda = document.getElementById('menu-ayuda');
+function cerrarMenuAyuda() { menuAyuda.hidden = true; botonAyuda.setAttribute('aria-expanded', 'false'); }
+botonAyuda.addEventListener('click', ev => {
+  ev.stopPropagation();
+  const panel = document.querySelector('.panel-v2:not([hidden])')?.id;
+  document.getElementById('ayuda-pantalla').hidden = !TOURS[panel];
+  menuAyuda.hidden = !menuAyuda.hidden;
+  botonAyuda.setAttribute('aria-expanded', String(!menuAyuda.hidden));
+  if (!menuAyuda.hidden) menuAyuda.querySelector('button:not([hidden])').focus();
+});
+menuAyuda.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-tour]');
+  if (!b) return;
+  cerrarMenuAyuda();
+  const panel = document.querySelector('.panel-v2:not([hidden])')?.id;
+  iniciarTour(b.dataset.tour === 'general' ? 'general' : panel);
+});
+document.addEventListener('click', ev => { if (!ev.target.closest('.ayuda-envoltura')) cerrarMenuAyuda(); });
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Escape' || tourActivo) return;
+  if (!menuAyuda.hidden) { cerrarMenuAyuda(); botonAyuda.focus(); }
+  if (!document.getElementById('hoja-mas').hidden) cerrarHojaMas();
+  if (document.getElementById('pos-orden').classList.contains('abierta')) cerrarOrden();
+});
+
 async function iniciar() {
   try { yo = await pedirJSON('/api/yo'); } catch {}
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -3151,20 +3743,15 @@ async function iniciar() {
   // que la caja vuelva a abrir aunque se recargue sin internet.
   if (window.caches) caches.open('tgrill-v1').then(c => c.addAll(['/', '/static/logo.jpg'])).catch(() => {});
   sincronizarPendientes();
-  document.getElementById('yo-nombre').textContent = yo.maestro ? '' : `${yo.nombre} · ${(yo.roles || {})[yo.rol] || yo.rol}`;
-  document.querySelectorAll('.sub-v2 button[data-roles]').forEach(b => { b.hidden = !b.dataset.roles.split(',').includes(yo.rol); });
+  const quien = yo.maestro ? '' : `${yo.nombre} · ${(yo.roles || {})[yo.rol] || yo.rol}`;
+  document.getElementById('yo-nombre').textContent = quien;
+  document.getElementById('hoja-yo').textContent = quien;
+  // Cada perfil ve solo sus grupos del menú (Sucursal / Caja: solo Operación).
+  document.querySelectorAll('[data-roles]').forEach(el => { el.hidden = !el.dataset.roles.split(',').includes(yo.rol); });
   if (yo.sucursal) { inputSucursalV2.value = yo.sucursal; inputSucursalV2.readOnly = true; }
-  if (yo.rol === 'cajero') {
-    // El cajero solo usa la caja: sin Versión 1 ni selector de versión.
-    document.getElementById('nav-v1').hidden = true;
-    document.getElementById('grupo-v1').hidden = true;
-    mostrarVista('vista-v2');
-    mostrarPanelV2('v2-caja');
-    return;
-  }
   if (ROLES_ADMIN.includes(yo.rol)) respaldoAutomatico();
-  // Al cargar la página, el dashboard es la pantalla de inicio.
-  cargarDashboard().catch(() => {});
+  mostrarVista('vista-v2');
+  mostrarPanelV2(panelInicio());
 }
 iniciar();
 </script>
