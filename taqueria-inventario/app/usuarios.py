@@ -54,14 +54,22 @@ _CACHE_SEGUNDOS = 300
 def _conectar():
     if db.usando_postgres():
         con = db.conectar()
+        clave = ("pg", db.DATABASE_URL, "usuarios")
     else:
         con = sqlite3.connect(DB_PATH)
+        clave = ("sqlite", str(DB_PATH), "usuarios")
+    db.una_vez(clave, lambda: _preparar_esquema(con))
+    return con
+
+
+def _preparar_esquema(con) -> None:
+    """Una sola vez por arranque: la tabla y la conversion de perfiles
+    anteriores."""
     cur = con.cursor()
     cur.execute(_DDL)
     for viejo, nuevo in ROLES_ANTERIORES.items():
         cur.execute(_sql(con, "UPDATE usuarios SET rol = ? WHERE rol = ?"), (nuevo, viejo))
     con.commit()
-    return con
 
 
 def _sql(con, consulta: str) -> str:
@@ -105,6 +113,7 @@ def hay_usuarios() -> bool:
 
 def listar() -> list[dict]:
     filas = _consultar("SELECT usuario, nombre, rol, sucursal, activo FROM usuarios ORDER BY rol, nombre")
+    filas = [(u, n, ROLES_ANTERIORES.get(r, r), s, a) for u, n, r, s, a in filas]
     return [{"usuario": u, "nombre": n, "rol": r, "rol_nombre": ROLES.get(r, r), "sucursal": s or "", "activo": bool(a)}
             for u, n, r, s, a in filas]
 

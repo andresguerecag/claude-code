@@ -49,13 +49,16 @@ _DDL = """CREATE TABLE IF NOT EXISTS conteos_inventario (
 def _conectar():
     if db.usando_postgres():
         con = db.conectar()
-        real = "DOUBLE PRECISION"
+        clave, real = ("pg", db.DATABASE_URL, "operacion"), "DOUBLE PRECISION"
     else:
         con = sqlite3.connect(DB_PATH)
-        real = "REAL"
-    cur = con.cursor()
-    cur.execute(_DDL.format(real=real))
-    con.commit()
+        clave, real = ("sqlite", str(DB_PATH), "operacion"), "REAL"
+
+    def preparar():
+        cur = con.cursor()
+        cur.execute(_DDL.format(real=real))
+        con.commit()
+    db.una_vez(clave, preparar)  # la tabla, una sola vez por arranque
     return con
 
 

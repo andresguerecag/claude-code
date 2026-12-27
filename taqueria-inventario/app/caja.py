@@ -265,10 +265,21 @@ _DDL = [
 def _conectar():
     if db.usando_postgres():
         con = db.conectar()
-        tipos = {"real": "DOUBLE PRECISION", "serial": "SERIAL PRIMARY KEY", "ts": "TIMESTAMP NOT NULL DEFAULT now()"}
+        clave = ("pg", db.DATABASE_URL, "caja")
     else:
         con = sqlite3.connect(DB_PATH)
+        clave = ("sqlite", str(DB_PATH), "caja")
+    # Tablas, columnas nuevas y datos iniciales: una sola vez por arranque
+    # (ver db.una_vez), nunca en cada consulta.
+    db.una_vez(clave, lambda: _preparar_esquema(con))
+    return con
+
+
+def _preparar_esquema(con) -> None:
+    if isinstance(con, sqlite3.Connection):
         tipos = {"real": "REAL", "serial": "INTEGER PRIMARY KEY AUTOINCREMENT", "ts": "TEXT NOT NULL DEFAULT (datetime('now'))"}
+    else:
+        tipos = {"real": "DOUBLE PRECISION", "serial": "SERIAL PRIMARY KEY", "ts": "TIMESTAMP NOT NULL DEFAULT now()"}
     cur = con.cursor()
     for ddl in _DDL:
         cur.execute(ddl.format(**tipos))
@@ -278,13 +289,13 @@ def _conectar():
         if "id_local" not in {fila[1] for fila in cur.execute("PRAGMA table_info(ventas)")}:
             cur.execute("ALTER TABLE ventas ADD COLUMN id_local TEXT")
     else:
-        cur.execute("ALTER TABLE ventas ADD COLUMN IF NOT EXISTS id_local TEXT")
+        db.agregar_columna_pg(cur, "ventas", "id_local", "TEXT")
     # Precio del platillo en las apps de delivery.
     if isinstance(con, sqlite3.Connection):
         if "precio_plataforma" not in {fila[1] for fila in cur.execute("PRAGMA table_info(menu)")}:
             cur.execute(f"ALTER TABLE menu ADD COLUMN precio_plataforma {tipos['real']}")
     else:
-        cur.execute(f"ALTER TABLE menu ADD COLUMN IF NOT EXISTS precio_plataforma {tipos['real']}")
+        db.agregar_columna_pg(cur, "menu", "precio_plataforma", tipos["real"])
     # Datos de liquidacion de cada forma de pago (ver PLATAFORMAS_DEFAULT).
     nuevas = {"iva_comision": "INTEGER", "ret_isr_pct": tipos["real"], "ret_iva_pct": tipos["real"], "dia_deposito": "INTEGER"}
     if isinstance(con, sqlite3.Connection):
@@ -294,7 +305,7 @@ def _conectar():
                 cur.execute(f"ALTER TABLE formas_pago ADD COLUMN {col} {tipo}")
     else:
         for col, tipo in nuevas.items():
-            cur.execute(f"ALTER TABLE formas_pago ADD COLUMN IF NOT EXISTS {col} {tipo}")
+            db.agregar_columna_pg(cur, "formas_pago", col, tipo)
     for forma, (iva_c, isr, iva_r, dia) in PLATAFORMAS_DEFAULT.items():
         cur.execute(_sql(con, "UPDATE formas_pago SET iva_comision = ? WHERE forma_pago = ? AND iva_comision IS NULL"), (iva_c, forma))
         cur.execute(_sql(con, "UPDATE formas_pago SET ret_isr_pct = ? WHERE forma_pago = ? AND ret_isr_pct IS NULL"), (isr, forma))
@@ -303,7 +314,6 @@ def _conectar():
             cur.execute(_sql(con, "UPDATE formas_pago SET dia_deposito = ? WHERE forma_pago = ? AND dia_deposito IS NULL"), (dia, forma))
     con.commit()
     _sembrar(con)
-    return con
 
 
 def _sql(con, consulta: str) -> str:

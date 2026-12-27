@@ -37,9 +37,52 @@ def conectar():
         raise BaseDeDatosNoDisponible(str(e).strip().splitlines()[0] if str(e).strip() else "sin respuesta") from e
 
 
+# Crear tablas y agregar columnas ("acomodar el esquema") toma un candado
+# exclusivo sobre la tabla en Postgres. Si se hace en cada consulta, las
+# peticiones que llegan al mismo tiempo se estorban entre si (deadlock) o
+# se quedan esperando. Por eso se hace UNA sola vez por arranque del
+# servidor y por base de datos, con un candado para que dos peticiones
+# simultaneas no lo hagan a la vez. Si falla (p. ej. la base no contesta),
+# no se marca como hecho y se reintenta en la siguiente peticion.
+import threading
+
+_preparados: set = set()
+_candado_esquema = threading.RLock()
+
+
+def una_vez(clave, funcion) -> None:
+    if clave in _preparados:
+        return
+    with _candado_esquema:
+        if clave in _preparados:
+            return
+        funcion()
+        _preparados.add(clave)
+
+
+def columna_existe_pg(cur, tabla: str, columna: str) -> bool:
+    cur.execute(
+        "SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() "
+        "AND table_name = %s AND column_name = %s",
+        (tabla, columna),
+    )
+    return cur.fetchone() is not None
+
+
+def agregar_columna_pg(cur, tabla: str, columna: str, tipo: str) -> None:
+    """Agrega la columna solo si no existe (sin pedir el candado exclusivo
+    cuando ya esta)."""
+    if not columna_existe_pg(cur, tabla, columna):
+        cur.execute(f"ALTER TABLE {tabla} ADD COLUMN IF NOT EXISTS {columna} {tipo}")
+
+
 def inicializar_tablas():
     if not usando_postgres():
         return
+    una_vez(("pg", DATABASE_URL, "base"), _crear_tablas)
+
+
+def _crear_tablas():
     con = conectar()
     with con, con.cursor() as cur:
         cur.execute("""
@@ -119,5 +162,5 @@ def inicializar_tablas():
         """)
         # ADD COLUMN IF NOT EXISTS por si la tabla ya se habia creado antes
         # de que "sucursal" existiera -- no truena en despliegues ya vivos.
-        cur.execute("ALTER TABLE compras ADD COLUMN IF NOT EXISTS sucursal TEXT")
+        agregar_columna_pg(cur, "compras", "sucursal", "TEXT")
     con.close()
