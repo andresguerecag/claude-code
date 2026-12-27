@@ -652,6 +652,7 @@ def v2_registrar_venta(request: Request, payload: dict = Body(...)):
         str(payload.get("forma_pago", "")), payload.get("items") or [],
         float(recibido) if recibido not in (None, "") else None,
         payload.get("id_local"),
+        payload.get("cargo_envio") or None,
     )
 
 
@@ -660,12 +661,63 @@ def v2_listar_ventas(request: Request, fecha: str, sucursal: str | None = None):
     return caja.listar_ventas(fecha, _sucursal_para(request, sucursal))
 
 
-@app.post("/api/v2/ventas/{venta_id}/cancelar")
-def v2_cancelar_venta(request: Request, venta_id: int):
+def _venta_de_mi_sucursal(request: Request, venta_id: int) -> dict:
     venta = caja.obtener_venta(venta_id)
     if venta is None or venta["sucursal"] != _sucursal_para(request, venta["sucursal"]):
         raise HTTPException(status_code=404, detail="Esa venta no existe en tu sucursal.")
-    caja.cancelar_venta(venta_id)
+    return venta
+
+
+def _puede_cancelar(request: Request) -> None:
+    if request.state.usuario.get("rol") not in usuarios.PUEDEN_CANCELAR:
+        raise HTTPException(status_code=403, detail="Solo el gerente o el dueño pueden cancelar ventas. Pide la cancelación.")
+
+
+def _quien(request: Request) -> str:
+    u = request.state.usuario
+    return u.get("nombre") or u.get("usuario") or ""
+
+
+@app.post("/api/v2/ventas/{venta_id}/cancelar")
+def v2_cancelar_venta(request: Request, venta_id: int):
+    _puede_cancelar(request)
+    venta = _venta_de_mi_sucursal(request, venta_id)
+    caja.cancelar_venta(venta_id, _quien(request))
+    _avisar(notificaciones.quitar, "cancelacion", venta["sucursal"], venta["fecha"], f"Cancelación pedida · folio {venta['folio']} ")
+    return {"ok": True}
+
+
+@app.post("/api/v2/ventas/{venta_id}/solicitar-cancelacion")
+def v2_solicitar_cancelacion(request: Request, venta_id: int, payload: dict = Body(...)):
+    """La caja pide cancelar una venta; el gerente o el dueño la resuelve."""
+    venta = _venta_de_mi_sucursal(request, venta_id)
+    _valor_error(caja.solicitar_cancelacion, venta_id, str(payload.get("motivo") or ""), _quien(request))
+    _avisar(notificaciones.emitir, "cancelacion", venta["sucursal"], venta["fecha"],
+            f"Cancelación pedida · folio {venta['folio']} · {venta['sucursal']}",
+            f"{_quien(request)} pide cancelar el folio {venta['folio']} ({venta['total']:,.2f}): {str(payload.get('motivo') or '').strip()[:120]}")
+    return {"ok": True}
+
+
+@app.get("/api/v2/cancelaciones")
+def v2_cancelaciones(request: Request, sucursal: str | None = None):
+    """Solicitudes pendientes: el gerente ve las de su sucursal; el dueño, las
+    de la sucursal elegida o, sin elegir, todas."""
+    _puede_cancelar(request)
+    u = request.state.usuario
+    suc = _sucursal_para(request, sucursal) if (u.get("rol") != "dueno" or sucursal) else None
+    return caja.cancelaciones_pendientes(suc)
+
+
+@app.post("/api/v2/cancelaciones/{cancelacion_id}")
+def v2_resolver_cancelacion(request: Request, cancelacion_id: int, payload: dict = Body(...)):
+    _puede_cancelar(request)
+    c = caja.obtener_cancelacion(cancelacion_id)
+    if c is None or c["sucursal"] != _sucursal_para(request, c["sucursal"]):
+        raise HTTPException(status_code=404, detail="Esa solicitud no existe en tu sucursal.")
+    _valor_error(caja.resolver_cancelacion, cancelacion_id, bool(payload.get("aprobar")), _quien(request))
+    venta = caja.obtener_venta(c["venta_id"])
+    if venta:
+        _avisar(notificaciones.quitar, "cancelacion", venta["sucursal"], venta["fecha"], f"Cancelación pedida · folio {venta['folio']} ")
     return {"ok": True}
 
 

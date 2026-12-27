@@ -72,7 +72,7 @@ def test_sin_sesion_pide_contrasena(cliente):
 
 def test_dos_perfiles_y_migracion_de_los_anteriores(cliente):
     r = cliente.get("/api/yo", headers=MAESTRO).json()
-    assert r["roles"] == {"dueno": "Dueño", "sucursal": "Sucursal / Caja"}
+    assert r["roles"] == {"dueno": "Dueño", "gerente": "Gerente de sucursal", "sucursal": "Sucursal / Caja"}
     for usuario, rol in (("dueno1", "dueno"), ("caja1", "sucursal")):
         r = cliente.post("/api/usuarios", headers=MAESTRO, json={
             "usuario": usuario, "nombre": usuario, "rol": rol, "sucursal": "Santa Catarina" if rol == "sucursal" else "",
@@ -177,7 +177,9 @@ def test_una_sucursal_no_ve_ni_toca_la_otra(cliente):
     assert [x["sucursal"] for x in resumen["sucursales"]] == ["García"]
     # no puede cancelar ventas ni borrar salidas de Santa Catarina
     de_santa = cliente.get(f"/api/v2/ventas?fecha={hoy}&sucursal=Santa Catarina", headers=santa).json()[0]
-    assert cliente.post(f"/api/v2/ventas/{de_santa['id']}/cancelar", headers=garcia).status_code == 404
+    assert cliente.post(f"/api/v2/ventas/{de_santa['id']}/cancelar", headers=garcia).status_code == 403
+    assert cliente.post(f"/api/v2/ventas/{de_santa['id']}/solicitar-cancelacion", headers=garcia,
+                        json={"motivo": "prueba"}).status_code == 404
     cliente.post("/api/v2/salidas", headers=santa, json={
         "fecha": hoy, "sucursal": "Santa Catarina", "concepto": "Gas", "categoria": "COMIDA EMPLEADOS", "monto": 30})
     salida = cliente.get(f"/api/v2/salidas?fecha={hoy}", headers=santa).json()[0]
@@ -334,3 +336,71 @@ def test_entrar_con_pantalla_y_sesion(cliente):
     assert c.get("/api/yo").json()["rol"] == "dueno"
     c.post("/api/logout")
     assert c.get("/api/yo").status_code == 401
+
+
+def test_efectivo_didi_y_cargo_de_envio(cliente):
+    hoy = "2026-02-03"
+    formas = [f["forma_pago"] for f in cliente.get("/api/v2/formas-pago", headers=MAESTRO).json()]
+    assert "Efectivo DiDi" in formas
+    v = cliente.post("/api/v2/ventas", headers=MAESTRO, json={
+        "fecha": hoy, "hora": "19:00", "sucursal": "García", "forma_pago": "Efectivo DiDi", "recibido": 200,
+        "cargo_envio": 30, "items": [{"clave": "TAP", "cantidad": 2}]}).json()
+    # precio de apps (23) + envío; se cobró en efectivo y da cambio
+    assert v["total"] == 2 * 23 + 30 and v["cambio"] == 200 - 76
+    assert v["items"][-1]["clave"] == "ENVIO" and v["items"][-1]["importe"] == 30
+    cliente.post("/api/v2/ventas", headers=MAESTRO, json={
+        "fecha": hoy, "hora": "19:05", "sucursal": "García", "forma_pago": "Efectivo", "items": [{"clave": "TAB", "cantidad": 1}]})
+    corte = cliente.get(f"/api/v2/corte?fecha={hoy}&sucursal=García", headers=MAESTRO).json()
+    assert corte["efectivo"]["ventas_en_efectivo"] == 76 + 21     # las dos entran a la caja
+    # el envío no descuenta inventario ni sale como platillo sin receta
+    from app import caja
+    assert "ENVIO" not in {p.clave for p in caja.ventas_para_inventario(hoy, "García")}
+    for malo in (-5, 5000, "abc"):
+        r = cliente.post("/api/v2/ventas", headers=MAESTRO, json={
+            "fecha": hoy, "hora": "19:10", "sucursal": "García", "forma_pago": "Efectivo",
+            "cargo_envio": malo, "items": [{"clave": "TAP", "cantidad": 1}]})
+        assert r.status_code == 400, malo
+
+
+def test_cancelar_solo_gerente_y_dueno_la_caja_pide(cliente):
+    hoy = "2026-02-04"
+    for usuario, rol, suc in (("gerente_g", "gerente", "García"), ("gerente_s", "gerente", "Santa Catarina")):
+        r = cliente.post("/api/usuarios", headers=MAESTRO, json={
+            "usuario": usuario, "nombre": usuario, "rol": rol, "sucursal": suc, "password": "secreto123"})
+        assert r.status_code == 200, r.text
+    caja_g, ger_g, ger_s = auth("garcia1", "otra-clave"), auth("gerente_g", "secreto123"), auth("gerente_s", "secreto123")
+    nueva = lambda: cliente.post("/api/v2/ventas", headers=caja_g, json={
+        "fecha": hoy, "hora": "13:00", "sucursal": "García", "forma_pago": "Efectivo",
+        "items": [{"clave": "TAP", "cantidad": 1}]}).json()
+    v1, v2, v3 = nueva(), nueva(), nueva()
+    assert "id" in v1, v1
+    # la caja no cancela ni ve/resuelve solicitudes
+    assert cliente.post(f"/api/v2/ventas/{v1['id']}/cancelar", headers=caja_g).status_code == 403
+    assert cliente.get("/api/v2/cancelaciones", headers=caja_g).status_code == 403
+    # pide con motivo (obligatorio) y no dos veces
+    url = f"/api/v2/ventas/{v1['id']}/solicitar-cancelacion"
+    assert cliente.post(url, headers=caja_g, json={"motivo": ""}).status_code == 400
+    assert cliente.post(url, headers=caja_g, json={"motivo": "Se cobró doble"}).status_code == 200
+    assert cliente.post(url, headers=caja_g, json={"motivo": "otra vez"}).status_code == 400
+    assert cliente.post(f"/api/v2/ventas/{v2['id']}/solicitar-cancelacion", headers=caja_g, json={"motivo": "Cliente se fue"}).status_code == 200
+    ventas = {v["id"]: v for v in cliente.get(f"/api/v2/ventas?fecha={hoy}&sucursal=García", headers=caja_g).json()}
+    assert ventas[v1["id"]]["cancelacion_pendiente"] and ventas[v1["id"]]["estado"] == "pagada"
+    # el gerente de García las ve; el de Santa Catarina no, ni puede resolverlas
+    sols = cliente.get("/api/v2/cancelaciones", headers=ger_g).json()
+    assert [s["venta"]["id"] for s in sols] == [v1["id"], v2["id"]] and sols[0]["motivo"] == "Se cobró doble"
+    assert cliente.get("/api/v2/cancelaciones", headers=ger_s).json() == []
+    assert cliente.post(f"/api/v2/cancelaciones/{sols[0]['id']}", headers=ger_s, json={"aprobar": True}).status_code == 404
+    # aprueba una (se cancela) y rechaza la otra (sigue pagada)
+    assert cliente.post(f"/api/v2/cancelaciones/{sols[0]['id']}", headers=ger_g, json={"aprobar": True}).status_code == 200
+    assert cliente.post(f"/api/v2/cancelaciones/{sols[1]['id']}", headers=ger_g, json={"aprobar": False}).status_code == 200
+    assert cliente.post(f"/api/v2/cancelaciones/{sols[1]['id']}", headers=ger_g, json={"aprobar": True}).status_code == 400
+    ventas = {v["id"]: v for v in cliente.get(f"/api/v2/ventas?fecha={hoy}&sucursal=García", headers=caja_g).json()}
+    assert ventas[v1["id"]]["estado"] == "cancelada" and ventas[v2["id"]]["estado"] == "pagada"
+    assert not ventas[v2["id"]]["cancelacion_pendiente"]
+    # el gerente y el dueño cancelan directo; el gerente de otra sucursal no
+    assert cliente.post(f"/api/v2/ventas/{v3['id']}/cancelar", headers=ger_s).status_code == 404
+    assert cliente.post(f"/api/v2/ventas/{v3['id']}/cancelar", headers=ger_g).status_code == 200
+    assert cliente.post(f"/api/v2/ventas/{v2['id']}/cancelar", headers=MAESTRO).status_code == 200
+    assert cliente.get("/api/v2/cancelaciones", headers=MAESTRO).json() == []
+    # el gerente no entra a lo de administración
+    assert cliente.get("/api/usuarios", headers=ger_g).status_code == 403

@@ -1,10 +1,13 @@
 """
 Usuarios, perfiles y permisos.
 
-Dos perfiles, a proposito simples:
+Tres perfiles, a proposito simples:
   - dueno     -> acceso total (Operacion, Administracion y Sistema)
+  - gerente   -> lo mismo que sucursal, y ademas cancela ventas y aprueba o
+                 rechaza las solicitudes de cancelacion de su sucursal
   - sucursal  -> solo el grupo Operacion: resumen del dia, caja, corte del
-                 dia (con salidas de efectivo) e inventario del dia
+                 dia (con salidas de efectivo) e inventario del dia. No
+                 cancela ventas: solo pide la cancelacion.
 
 Los perfiles anteriores se convierten solos: administracion -> dueno;
 encargada y cajero -> sucursal.
@@ -28,6 +31,7 @@ from . import db
 DB_PATH = Path(__file__).parent / "historial.db"
 ROLES = {
     "dueno": "Dueño",
+    "gerente": "Gerente de sucursal",
     "sucursal": "Sucursal / Caja",
 }
 ROLES_ANTERIORES = {"administracion": "dueno", "encargada": "sucursal", "cajero": "sucursal"}
@@ -227,6 +231,10 @@ _OPERACION_LECTURA = ("/api/v2/notificaciones", "/api/v2/compras", "/api/v2/menu
                       "/api/v2/corte", "/api/v2/inventario-dia", "/api/v2/resumen-dia", "/api/v2/salidas",
                       "/api/v2/categorias-gasto")
 _OPERACION_ESCRITURA = ("/api/v2/notificaciones", "/api/v2/compras", "/api/v2/ventas", "/api/v2/corte", "/api/v2/inventario-dia", "/api/v2/salidas")
+# Lo que agrega el gerente: revisar y resolver solicitudes de cancelacion.
+_GERENTE = ("/api/v2/cancelaciones",)
+# Perfiles que pueden cancelar ventas (los demas solo piden la cancelacion).
+PUEDEN_CANCELAR = {"dueno", "gerente"}
 
 
 def permitido(rol: str, metodo: str, path: str) -> bool:
@@ -236,7 +244,9 @@ def permitido(rol: str, metodo: str, path: str) -> bool:
     # lo que cualquiera con sesion necesita para cargar la pagina
     if path in ("/", "/favicon.ico", "/sw.js") or _es(path, "/static", "/api/yo"):
         return True
-    if rol == "sucursal":
+    if rol in ("sucursal", "gerente"):
+        if rol == "gerente" and _es(path, *_GERENTE):
+            return True
         if metodo == "GET":
             return _es(path, *_OPERACION_LECTURA)
         return _es(path, *_OPERACION_ESCRITURA)

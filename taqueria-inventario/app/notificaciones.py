@@ -26,6 +26,7 @@ TIPOS = {
     "corte_caja": "Corte de caja",
     "corte_inventario": "Corte de inventario",
     "alerta": "Alertas del sistema",
+    "cancelacion": "Solicitudes de cancelación",
 }
 _LIMITE = 60
 

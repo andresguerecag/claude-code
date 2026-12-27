@@ -336,6 +336,19 @@
   .opc-pie .btn-naranja { flex: 1; min-height: 46px; font-variant-numeric: tabular-nums; }
   .pos-btn-opc { display: block; font-size: 11px; color: var(--texto-suave, #6b6b63); font-weight: 500; margin-top: 2px; }
   .pos-linea-extras { display: block; font-size: 12px; color: var(--texto-suave, #6b6b63); font-weight: 400; }
+  .cancel-solicitudes { background: var(--ambar-suave); border: 1px solid var(--borde); border-radius: 12px; padding: 12px 16px; margin: 18px 0 6px; }
+  .cancel-solicitudes h3 { margin: 0 0 8px; }
+  .cancel-sol { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--borde); font-size: .9rem; }
+  .cancel-sol-acciones { display: flex; gap: 8px; }
+  .pos-linea-nombre { all: unset; cursor: pointer; font: inherit; color: inherit; }
+  .pos-linea-nombre:hover, .pos-linea-nombre:focus-visible { color: var(--marca); }
+  .pos-linea-nombre:focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; border-radius: 4px; }
+  .pos-linea-editar { font-size: .72rem; font-weight: 600; color: var(--marca); border: 1px solid currentColor; border-radius: 999px; padding: 0 6px; margin-left: 4px; vertical-align: 1px; }
+  .pos-envio { display: flex; align-items: center; gap: 8px; padding: 8px 0 0; }
+  .pos-envio label { margin: 0; flex: 1; font-weight: 500; }
+  .pos-envio input { width: 100px; text-align: right; }
+  .pos-envio-btn { margin-top: 8px; }
+  .pos-envio-btn[hidden], .pos-envio[hidden] { display: none; }
   .pos-desglose { font-size: 13px; padding: 8px 0 0; font-variant-numeric: tabular-nums; }
   .pos-desglose > div { display: flex; justify-content: space-between; padding: 2px 0; }
   .pos-extra-apps { color: var(--marca); }
@@ -732,6 +745,12 @@
       <aside class="pos-orden" id="pos-orden" aria-label="Orden">
         <div class="pos-orden-cab"><h3>Orden</h3><button class="btn-cerrar" id="pos-cerrar" aria-label="Cerrar la orden">×</button></div>
         <div id="pos-lineas"><p class="subtitulo">Toca un platillo para agregarlo.</p></div>
+        <div class="pos-envio" id="pos-envio-fila" hidden>
+          <label for="pos-envio">Cargo de envío</label>
+          <input type="number" id="pos-envio" min="0" step="1" inputmode="decimal" placeholder="$0">
+          <button type="button" class="btn-cerrar" id="pos-envio-quitar" aria-label="Quitar cargo de envío">×</button>
+        </div>
+        <button type="button" class="btn-fantasma btn-chico pos-envio-btn" id="pos-envio-btn">+ Cargo de envío</button>
         <div class="pos-desglose" id="pos-desglose" hidden></div>
         <div class="pos-total"><span>Total</span><b id="pos-total">$0.00</b></div>
         <div class="pos-formas" id="pos-formas"></div>
@@ -772,6 +791,7 @@
     <button class="pos-barra" id="pos-barra" hidden aria-controls="pos-orden">
       <span>Ver orden <span class="pos-barra-n" id="pos-barra-n"></span></span><b id="pos-barra-total">$0.00</b>
     </button>
+    <div class="cancel-solicitudes" id="cancel-solicitudes" hidden></div>
     <h3>Ventas de hoy</h3>
     <div class="tabla-scroll"><table><thead><tr><th>Folio</th><th>Hora</th><th>Platillos</th><th>Forma de pago</th><th>Total</th><th></th></tr></thead>
     <tbody id="pos-ventas"></tbody></table></div>
@@ -1452,7 +1472,16 @@ async function cargarCaja() {
 // "precio apps" del platillo o, si no tiene, el del local más el % de
 // plataforma (lo calcula el servidor en precio_apps). En el local, el precio
 // de la carta.
-const PLATAFORMAS_APPS = ['Uber', 'DiDi', 'Rappi'];
+const PLATAFORMAS_APPS = ['Uber', 'DiDi', 'Rappi', 'Efectivo DiDi'];
+// Formas de pago cuyo dinero entra a la caja (piden "Recibido" y dan cambio).
+const FORMAS_EFECTIVO = ['Efectivo', 'Efectivo DiDi'];
+const esEfectivo = forma => FORMAS_EFECTIVO.includes(forma);
+// Cargo de envío de la orden (lo captura la cajera; no descuenta inventario).
+function cargoEnvio() {
+  const fila = document.getElementById('pos-envio-fila');
+  const v = parseFloat(document.getElementById('pos-envio').value);
+  return !fila.hidden && v > 0 ? Math.round(v * 100) / 100 : 0;
+}
 function precioDe(m, forma = posForma) {
   if (!PLATAFORMAS_APPS.includes(forma)) return m.precio;
   return m.precio_apps || m.precio_plataforma || m.precio;
@@ -1482,10 +1511,15 @@ function precioLinea(l, forma = posForma) {
 }
 
 // --- ventanita de opciones del platillo ---
-let opcBase = null, opcN = 1;
+let opcBase = null, opcN = 1, opcEditando = null;
 const dlgOpc = document.getElementById('pos-opciones');
-function abrirOpciones(m) {
-  opcBase = m; opcN = 1;
+// Base del platillo de una línea (la versión "con queso" apunta a su base).
+const baseDe = clave => { const m = platillo(clave); return m && m.variante_de && platillo(m.variante_de) ? platillo(m.variante_de) : m; };
+const tieneOpciones = m => !!(m && (conQuesoDe(m) || extrasPara(m).length));
+// `editar`: la llave de una línea de la orden, para cambiar sus opciones.
+function abrirOpciones(m, editar = null) {
+  const linea = editar ? posOrden.get(editar) : null;
+  opcBase = m; opcN = linea ? linea.cant : 1; opcEditando = linea ? editar : null;
   document.getElementById('opc-titulo').textContent = m.nombre;
   const cq = conQuesoDe(m), extras = extrasPara(m);
   const dif = x => { const d = precioDe(x) - precioDe(m); return d ? ` <span class="opc-precio">+${fmtMoneda(d)}</span>` : ''; };
@@ -1495,6 +1529,11 @@ function abrirOpciones(m) {
   document.getElementById('opc-extras').hidden = !extras.length;
   document.getElementById('opc-extras-lista').innerHTML = extras.map(x =>
     `<label class="opc-item"><input type="checkbox" class="opc-extra" value="${esc(x.clave)}"> ${esc(x.nombre)} <span class="opc-precio">+${fmtMoneda(precioDe(x))}</span></label>`).join('');
+  if (linea) {
+    const cqInput = document.getElementById('opc-cq');
+    if (cqInput) cqInput.checked = linea.clave !== m.clave;
+    dlgOpc.querySelectorAll('.opc-extra').forEach(i => { i.checked = linea.extras.includes(i.value); });
+  }
   dlgOpc.querySelectorAll('input').forEach(i => i.addEventListener('change', pintarOpciones));
   pintarOpciones();
   dlgOpc.showModal();
@@ -1507,15 +1546,17 @@ function lineaDeOpciones() {
 }
 function pintarOpciones() {
   document.getElementById('opc-n').textContent = opcN;
-  document.getElementById('opc-agregar').textContent = `Agregar · ${fmtMoneda(precioLinea(lineaDeOpciones()))}`;
+  document.getElementById('opc-agregar').textContent = `${opcEditando ? 'Guardar cambios' : 'Agregar'} · ${fmtMoneda(precioLinea(lineaDeOpciones()))}`;
 }
 document.getElementById('opc-menos').addEventListener('click', () => { opcN = Math.max(1, opcN - 1); pintarOpciones(); });
 document.getElementById('opc-mas').addEventListener('click', () => { opcN += 1; pintarOpciones(); });
 for (const id of ['opc-cerrar', 'opc-cancelar']) document.getElementById(id).addEventListener('click', () => dlgOpc.close());
 dlgOpc.addEventListener('click', e => { if (e.target === dlgOpc) dlgOpc.close(); });
+dlgOpc.addEventListener('close', () => { opcEditando = null; });
 document.getElementById('opc-form').addEventListener('submit', e => {
   e.preventDefault();
   const l = lineaDeOpciones();
+  if (opcEditando) posOrden.delete(opcEditando);
   agregarLinea(l.clave, l.extras, l.cant);
   dlgOpc.close();
 });
@@ -1584,11 +1625,11 @@ function pintarFormas() {
     posForma = b.dataset.forma;
     pintarFormas(); pintarOrden(); pintarPlatillos();
   }));
-  document.getElementById('pos-efectivo').hidden = posForma !== 'Efectivo';
+  document.getElementById('pos-efectivo').hidden = !esEfectivo(posForma);
 }
 
 function totalOrden(forma = posForma) {
-  let total = 0;
+  let total = posOrden.size ? cargoEnvio() : 0;
   for (const l of posOrden.values()) total += precioLinea(l, forma);
   return Math.round(total * 100) / 100;
 }
@@ -1603,7 +1644,9 @@ function pintarOrden() {
       const m = platillo(l.clave);
       const extras = l.extras.map(e => platillo(e).nombre);
       return `<div class="pos-linea">
-        <span>${esc(m.nombre)}${extras.length ? `<small class="pos-linea-extras">+ ${extras.map(esc).join(', + ')}</small>` : ''}</span>
+        <span>${tieneOpciones(baseDe(l.clave))
+          ? `<button type="button" class="pos-linea-nombre" data-accion="editar" data-k="${esc(k)}" title="Cambiar queso y extras">${esc(m.nombre)} <span class="pos-linea-editar">Editar</span></button>`
+          : esc(m.nombre)}${extras.length ? `<small class="pos-linea-extras">+ ${extras.map(esc).join(', + ')}</small>` : ''}</span>
         <span class="pos-cant"><button data-accion="menos" data-k="${esc(k)}" aria-label="Quitar uno">−</button><b>${l.cant}</b><button data-accion="mas" data-k="${esc(k)}" aria-label="Agregar uno">+</button></span>
         <span>${fmtMoneda(precioLinea(l))}</span>
       </div>`;
@@ -1611,6 +1654,7 @@ function pintarOrden() {
     box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
       const l = posOrden.get(b.dataset.k);
       if (!l) return;
+      if (b.dataset.accion === 'editar') { abrirOpciones(baseDe(l.clave), b.dataset.k); return; }
       l.cant += b.dataset.accion === 'mas' ? 1 : -1;
       if (l.cant <= 0) posOrden.delete(b.dataset.k);
       pintarOrden();
@@ -1620,19 +1664,22 @@ function pintarOrden() {
   document.getElementById('pos-total').textContent = fmtMoneda(total);
   // En apps: cuánto es del precio del local y cuánto el extra de plataforma.
   const desglose = document.getElementById('pos-desglose');
-  const local = totalOrden('Efectivo'), extraApps = Math.round((total - local) * 100) / 100;
-  desglose.hidden = !(PLATAFORMAS_APPS.includes(posForma) && posOrden.size);
-  if (!desglose.hidden) desglose.innerHTML = `<div><span>Precio del local</span><span>${fmtMoneda(local)}</span></div>
-    <div class="pos-extra-apps"><span>Extra plataforma (${esc(posForma)})</span><b>${extraApps >= 0 ? '+' : '−'}${fmtMoneda(Math.abs(extraApps))}</b></div>`;
+  const envio = posOrden.size ? cargoEnvio() : 0;
+  const local = totalOrden('Efectivo') - envio, extraApps = Math.round((total - envio - local) * 100) / 100;
+  const enApps = PLATAFORMAS_APPS.includes(posForma);
+  desglose.hidden = !posOrden.size || !(enApps || envio);
+  if (!desglose.hidden) desglose.innerHTML = `<div><span>${enApps ? 'Precio del local' : 'Platillos'}</span><span>${fmtMoneda(local)}</span></div>
+    ${enApps ? `<div class="pos-extra-apps"><span>Extra plataforma (${esc(posForma)})</span><b>${extraApps >= 0 ? '+' : '−'}${fmtMoneda(Math.abs(extraApps))}</b></div>` : ''}
+    ${envio ? `<div><span>Cargo de envío</span><span>+${fmtMoneda(envio)}</span></div>` : ''}`;
   const recibido = parseFloat(document.getElementById('pos-recibido').value);
   const cambio = document.getElementById('pos-cambio');
-  if (posForma === 'Efectivo' && !isNaN(recibido)) {
+  if (esEfectivo(posForma) && !isNaN(recibido)) {
     cambio.textContent = recibido >= total ? `Cambio: ${fmtMoneda(recibido - total)}` : `Faltan ${fmtMoneda(total - recibido)}`;
     cambio.className = 'pos-cambio ' + (recibido >= total ? 'dif-ok' : 'dif-mal');
   } else {
     cambio.textContent = '';
   }
-  const efectivoCorto = posForma === 'Efectivo' && !isNaN(recibido) && recibido < total;
+  const efectivoCorto = esEfectivo(posForma) && !isNaN(recibido) && recibido < total;
   const piezas = [...posOrden.values()].reduce((a, l) => a + l.cant, 0);
   document.getElementById('pos-barra').hidden = !posOrden.size;
   document.getElementById('pos-barra-total').textContent = fmtMoneda(total);
@@ -1645,6 +1692,19 @@ function pintarOrden() {
   boton.textContent = !sucursalV2() ? 'Escribe la sucursal arriba' : !posForma && posOrden.size ? 'Elige la forma de pago' : `Cobrar ${posOrden.size ? fmtMoneda(total) : ''}`;
 }
 document.getElementById('pos-recibido').addEventListener('input', pintarOrden);
+document.getElementById('pos-envio').addEventListener('input', pintarOrden);
+document.getElementById('pos-envio-btn').addEventListener('click', () => {
+  document.getElementById('pos-envio-fila').hidden = false;
+  document.getElementById('pos-envio-btn').hidden = true;
+  document.getElementById('pos-envio').focus();
+  pintarOrden();
+});
+document.getElementById('pos-envio-quitar').addEventListener('click', () => {
+  document.getElementById('pos-envio').value = '';
+  document.getElementById('pos-envio-fila').hidden = true;
+  document.getElementById('pos-envio-btn').hidden = false;
+  pintarOrden();
+});
 
 // En celular la orden es un panel que sube desde abajo.
 function abrirOrden() {
@@ -1712,6 +1772,7 @@ function ventaLocal(payload) {
     const m = buscar(c), precio = precioDe(m, payload.forma_pago);
     return { clave: c, nombre: (n ? '+ ' : '') + m.nombre, cantidad: i.cantidad, precio_unitario: precio, importe: precio * i.cantidad, es_extra: n > 0 };
   }));
+  if (payload.cargo_envio) items.push({ clave: 'ENVIO', nombre: 'Cargo de envío', cantidad: 1, precio_unitario: Number(payload.cargo_envio), importe: Number(payload.cargo_envio), es_extra: false });
   const total = Math.round(items.reduce((a, i) => a + i.importe, 0) * 100) / 100;
   const recibido = payload.recibido != null ? Number(payload.recibido) : null;
   return { folio: 'SC-' + payload.id_local.slice(-4).toUpperCase(), fecha: payload.fecha, hora: payload.hora, sucursal: payload.sucursal,
@@ -1727,11 +1788,14 @@ document.getElementById('pos-cobrar').addEventListener('click', async () => {
     id_local: nuevoIdLocal(),
     fecha: hoyLocal(), hora: ahora.toTimeString().slice(0, 5), sucursal: sucursalV2(), forma_pago: posForma,
     items: [...posOrden.values()].map(l => ({ clave: l.clave, cantidad: l.cant, extras: l.extras })),
-    recibido: posForma === 'Efectivo' && recibido !== '' ? recibido : null,
+    recibido: esEfectivo(posForma) && recibido !== '' ? recibido : null,
+    cargo_envio: cargoEnvio() || null,
   };
   const limpiarOrden = () => {
     posOrden.clear(); posForma = null;
     document.getElementById('pos-recibido').value = '';
+    document.getElementById('pos-envio').value = ''; document.getElementById('pos-envio-fila').hidden = true;
+    document.getElementById('pos-envio-btn').hidden = false;
     pintarFormas(); pintarOrden(); pintarPlatillos();
   };
   boton.disabled = true;
@@ -1777,7 +1841,6 @@ async function cargarVentasHoy() {
     ventasHoy = [];
     if (!(err instanceof TypeError)) { tbody.innerHTML = `<tr><td colspan="6">No se pudieron cargar: ${esc(err.message)}</td></tr>`; return; }
   }
-  const puedeCancelar = true;
   tbody.innerHTML = pendientes.map(v => `
     <tr><td>${esc(v.folio)}</td><td>${esc(v.hora)}</td>
       <td>${textoItems(v.items)}</td>
@@ -1790,16 +1853,51 @@ async function cargarVentasHoy() {
       <td>${fmtMoneda(v.total)}</td>
       <td>${v.estado === 'pagada' ? `<button class="btn-fantasma btn-chico" data-id="${v.id}" data-accion="ticket">Ticket</button>
         <button class="btn-fantasma btn-chico" data-id="${v.id}" data-accion="comanda">Comanda</button>
-        ${puedeCancelar ? `<button class="btn-peligro" data-id="${v.id}" data-accion="cancelar">Cancelar</button>` : ''}` : ''}</td>
+        ${puedeCancelar() ? `<button class="btn-peligro btn-chico" data-id="${v.id}" data-accion="cancelar">Cancelar</button>`
+          : v.cancelacion_pendiente ? '<span class="pill" style="background:var(--ambar-suave);color:var(--ambar)">Cancelación pedida</span>'
+          : `<button class="btn-fantasma btn-chico" data-id="${v.id}" data-accion="pedir">Pedir cancelación</button>`}` : ''}</td>
     </tr>`).join('') || '<tr><td colspan="6">Todavía no hay ventas hoy.</td></tr>';
   tbody.querySelectorAll('button').forEach(b => b.addEventListener('click', async () => {
     const v = ventasHoy.find(x => x.id === Number(b.dataset.id));
     if (b.dataset.accion === 'ticket') imprimirVenta(v, true, false);
     else if (b.dataset.accion === 'comanda') imprimirVenta(v, false, true);
-    else if (confirm(`¿Cancelar el folio ${v.folio} por ${fmtMoneda(v.total)}?`)) {
-      await postJSON(`/api/v2/ventas/${v.id}/cancelar`, {});
+    else if (b.dataset.accion === 'cancelar') {
+      if (!confirm(`¿Cancelar el folio ${v.folio} por ${fmtMoneda(v.total)}?`)) return;
+      try { await postJSON(`/api/v2/ventas/${v.id}/cancelar`, {}); } catch (err) { alert(err.message); }
+      cargarVentasHoy();
+    } else if (b.dataset.accion === 'pedir') {
+      const motivo = prompt(`¿Por qué hay que cancelar el folio ${v.folio} (${fmtMoneda(v.total)})?\nEl gerente lo revisará.`);
+      if (motivo == null) return;
+      try { await postJSON(`/api/v2/ventas/${v.id}/solicitar-cancelacion`, { motivo }); } catch (err) { alert(err.message); }
       cargarVentasHoy();
     }
+  }));
+  cargarSolicitudesCancelacion();
+}
+
+// Cancelar ventas: solo gerente y dueño. La caja pide la cancelación con un
+// motivo y aquí arriba de "Ventas de hoy" el gerente la aprueba o la rechaza.
+const puedeCancelar = () => ['dueno', 'gerente'].includes(yo.rol);
+async function cargarSolicitudesCancelacion() {
+  const box = document.getElementById('cancel-solicitudes');
+  if (!puedeCancelar()) { box.hidden = true; return; }
+  let lista;
+  try { lista = await pedirJSON(`/api/v2/cancelaciones?sucursal=${encodeURIComponent(sucursalV2())}`); } catch { box.hidden = true; return; }
+  box.hidden = !lista.length;
+  box.innerHTML = `<h3>Solicitudes de cancelación <span class="pill" style="background:var(--ambar-suave);color:var(--ambar)">${lista.length}</span></h3>` +
+    lista.map(c => `<div class="cancel-sol">
+      <div><b>Folio ${esc(c.venta.folio)}</b> · ${esc(c.venta.fecha)} ${esc(c.venta.hora)} · ${fmtMoneda(c.venta.total)} · ${esc(c.venta.forma_pago)}
+        <div class="ayuda">${textoItems(c.venta.items)}</div>
+        <div>Motivo: <b>${esc(c.motivo)}</b> <span class="ayuda">— pidió ${esc(c.pedida_por)}</span></div></div>
+      <div class="cancel-sol-acciones">
+        <button class="btn-peligro btn-chico" data-sol="${c.id}" data-aprobar="1">Aprobar y cancelar</button>
+        <button class="btn-fantasma btn-chico" data-sol="${c.id}" data-aprobar="">Rechazar</button></div>
+    </div>`).join('');
+  box.querySelectorAll('button[data-sol]').forEach(b => b.addEventListener('click', async () => {
+    const aprobar = !!b.dataset.aprobar;
+    if (aprobar && !confirm('¿Aprobar y cancelar esta venta?')) return;
+    try { await postJSON(`/api/v2/cancelaciones/${b.dataset.sol}`, { aprobar }); } catch (err) { alert(err.message); }
+    cargarVentasHoy();
   }));
 }
 
@@ -1810,39 +1908,100 @@ async function cargarVentasHoy() {
 // cortador corte entre una y otra. Para que salgan sin el cuadro de diálogo
 // de impresión, Chrome se abre con --kiosk-printing y la Kinwodon como
 // impresora predeterminada (ver la guía en la sección Caja).
+// "Cuatrocientos cincuenta y siete pesos 00/100 M.N."
+function pesosEnLetra(monto) {
+  const U = ['', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince',
+    'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte', 'veintiún', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco',
+    'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve'];
+  const D = ['', '', '', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
+  const C = ['', 'ciento', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'];
+  const menorMil = n => {
+    if (n === 100) return 'cien';
+    const c = Math.floor(n / 100), r = n % 100;
+    const dec = r < 30 ? U[r] : D[Math.floor(r / 10)] + (r % 10 ? ' y ' + U[r % 10] : '');
+    return [C[c], dec].filter(Boolean).join(' ');
+  };
+  const entero = Math.floor(Math.round(monto * 100) / 100), cent = Math.round((monto - entero) * 100);
+  let texto;
+  if (entero === 0) texto = 'cero';
+  else {
+    const millones = Math.floor(entero / 1e6), miles = Math.floor(entero / 1000) % 1000, resto = entero % 1000;
+    texto = [millones ? (millones === 1 ? 'un millón' : menorMil(millones) + ' millones') : '',
+             miles ? (miles === 1 ? 'mil' : menorMil(miles) + ' mil') : '', menorMil(resto)].filter(Boolean).join(' ');
+  }
+  texto = texto.charAt(0).toUpperCase() + texto.slice(1);
+  return `${texto} ${entero === 1 ? 'peso' : 'pesos'} ${String(cent).padStart(2, '0')}/100 M.N.`;
+}
+// Agrupa cada platillo con sus extras para el ticket y la comanda.
+function partesTicket(items) {
+  const partes = [];
+  for (const i of items) {
+    if (i.es_extra && partes.length) partes[partes.length - 1].extras.push(i);
+    else partes.push({ ...i, extras: [] });
+  }
+  return partes;
+}
+const esParaLlevar = forma => PLATAFORMAS_APPS.includes(forma);
 function htmlTicket(v) {
+  const piezas = v.items.filter(i => !i.es_extra && i.clave !== 'ENVIO').reduce((a, i) => a + i.cantidad, 0);
   return `<div class="hoja">
     <h1>T-GRILL</h1>
-    <p class="c">${esc(v.sucursal)}</p>
-    <p class="c">Folio ${v.folio} · ${esc(v.fecha)} ${esc(v.hora)}</p>
-    <table>${v.items.map(i => `<tr><td>${i.cantidad} x ${esc(i.nombre)}</td><td class="r">${fmtMoneda(i.importe)}</td></tr>`).join('')}</table>
+    <p class="c">Tacos &amp; Grill</p>
+    <p class="c">Sucursal ${esc(v.sucursal)}</p>
+    <div class="sep"></div>
+    <div class="fila"><span>${esc(v.fecha)} ${esc(v.hora)}</span><span>Folio ${esc(v.folio)}</span></div>
+    ${esParaLlevar(v.forma_pago) ? `<p><b>PARA LLEVAR · ${esc(v.forma_pago)}</b></p>` : ''}
+    <div class="sep"></div>
+    <table>${partesTicket(v.items).map(p => `
+      <tr><td class="q">${p.clave === 'ENVIO' ? '' : p.cantidad}</td><td>${esc(p.nombre)}</td><td class="r">${fmtMoneda(p.importe)}</td></tr>
+      ${p.extras.map(e => `<tr class="sub"><td></td><td>${esc(e.nombre)}</td><td class="r">${fmtMoneda(e.importe)}</td></tr>`).join('')}`).join('')}
+    </table>
+    <div class="sep"></div>
     <div class="tot"><span>TOTAL</span><span>${fmtMoneda(v.total)}</span></div>
-    <p>Pago: ${esc(v.forma_pago)}</p>
-    ${v.recibido != null ? `<p>Recibido: ${fmtMoneda(v.recibido)}<br>Cambio: ${fmtMoneda(v.cambio)}</p>` : ''}
+    <p class="letra">${esc(pesosEnLetra(v.total))}</p>
+    <p class="chico">${piezas} ${piezas === 1 ? 'artículo' : 'artículos'}</p>
+    <div class="sep"></div>
+    <div class="fila"><span>Pago</span><span>${esc(v.forma_pago)}</span></div>
+    ${v.recibido != null ? `<div class="fila"><span>Recibido</span><span>${fmtMoneda(v.recibido)}</span></div>
+      <div class="fila"><span>Cambio</span><span>${fmtMoneda(v.cambio)}</span></div>` : ''}
+    <div class="sep"></div>
     <p class="c">¡Gracias por su visita!</p>
   </div>`;
 }
 function htmlComanda(v) {
-  const llevar = ['Uber', 'DiDi', 'Rappi'].includes(v.forma_pago);
   return `<div class="hoja comanda">
-    <p class="grande">COMANDA · FOLIO ${v.folio}</p>
+    <p class="grande">COMANDA · FOLIO ${esc(v.folio)}</p>
     <p class="c">${esc(v.hora)} · ${esc(v.sucursal)}</p>
-    ${llevar ? `<p class="grande">PARA LLEVAR · ${esc(v.forma_pago)}</p>` : ''}
-    <table>${v.items.map(i => `<tr><td>${i.cantidad} x</td><td>${esc(i.nombre)}</td></tr>`).join('')}</table>
+    ${esParaLlevar(v.forma_pago) ? `<p class="grande">PARA LLEVAR · ${esc(v.forma_pago)}</p>` : ''}
+    <div class="sep"></div>
+    <table>${partesTicket(v.items).filter(p => p.clave !== 'ENVIO').map(p => `
+      <tr><td class="q">${p.cantidad}</td><td>${esc(p.nombre)}</td></tr>
+      ${p.extras.map(e => `<tr class="sub"><td></td><td>${esc(e.nombre)}</td></tr>`).join('')}`).join('')}
+    </table>
+    <div class="sep"></div>
   </div>`;
 }
 const ESTILO_TICKET = `
     @page { size: 80mm auto; margin: 0; }
     body { width: 72mm; margin: 0 auto; font-family: 'Courier New', monospace; font-size: 12px; color: #000; }
-    .hoja { padding: 2mm 0 6mm; }
-    h1 { font-size: 20px; text-align: center; margin: 0 0 4px; }
+    /* espacio en blanco arriba y abajo para que el corte no se coma el texto */
+    .hoja { padding: 14mm 0 22mm; }
+    h1 { font-size: 22px; text-align: center; margin: 0 0 2px; letter-spacing: 2px; }
+    .sep { border-top: 1px dashed #000; margin: 6px 0; }
+    .fila { display: flex; justify-content: space-between; gap: 8px; margin: 2px 0; }
+    td.q { width: 7mm; font-weight: bold; }
+    tr.sub td { font-size: 11px; padding-top: 0; }
+    .letra { font-size: 11px; margin: 4px 0; }
+    .chico { font-size: 11px; }
     p { margin: 3px 0; }
     .c { text-align: center; }
     table { width: 100%; border-collapse: collapse; margin: 6px 0; }
     td { padding: 2px 0; vertical-align: top; }
     td.r { text-align: right; white-space: nowrap; padding-left: 6px; }
-    .tot { display: flex; justify-content: space-between; font-size: 16px; font-weight: bold; border-top: 1px dashed #000; padding-top: 4px; }
+    .tot { display: flex; justify-content: space-between; font-size: 18px; font-weight: bold; padding-top: 2px; }
     .comanda td { font-size: 18px; font-weight: bold; }
+    .comanda tr.sub td { font-size: 15px; font-weight: normal; }
+    .comanda td.q { width: 10mm; }
     .grande { font-size: 18px; font-weight: bold; text-align: center; }`;
 
 function imprimirHtml(cuerpo, titulo) {
@@ -3829,7 +3988,10 @@ async function revisarAvisos() {
   avisosVistos = new Set(d.avisos.map(a => a.id));
   return d;
 }
-setInterval(() => { if (document.visibilityState === 'visible' || (window.Notification && Notification.permission === 'granted')) revisarAvisos(); }, 60000);
+setInterval(() => {
+  if (document.visibilityState === 'visible' || (window.Notification && Notification.permission === 'granted')) revisarAvisos();
+  if (document.visibilityState === 'visible' && panelActualV2() === 'v2-caja') cargarSolicitudesCancelacion();
+}, 60000);
 document.getElementById('btn-campana').addEventListener('click', () => mostrarPanelV2('v2-notificaciones'));
 
 async function cargarNotificaciones() {

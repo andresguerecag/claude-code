@@ -58,7 +58,14 @@ FORMAS_PAGO_DEFAULT = [
     ("Uber", "BBVA", 3),
     ("DiDi", "BBVA", 4),
     ("Rappi", "BBVA", 5),
+    ("Efectivo DiDi", "Efectivo", 6),
 ]
+# Formas de pago cuyo dinero entra a la caja (cuentan en el efectivo del
+# corte). "Efectivo DiDi": pedido de DiDi que el cliente paga en efectivo.
+FORMAS_EFECTIVO = {"Efectivo", "Efectivo DiDi"}
+# Cargo de envío: lo captura la cajera en la orden; no descuenta inventario.
+CLAVE_ENVIO = "ENVIO"
+ENVIO_MAXIMO = 2000
 
 # Menu ordenado: categorias en el orden en que aparecen en la caja, y para
 # cada clave (la misma de Wansoft, para que sigan cuadrando los reportes
@@ -159,7 +166,7 @@ CATEGORIA_EXTRAS = "Extras"
 # Categorías cuyos platillos no llevan extras.
 SIN_EXTRAS = {"Bebidas", "Extras"}
 # Formas de pago de las apps: ahi se cobra el "precio en apps" del platillo.
-PLATAFORMAS = {"Uber", "DiDi", "Rappi"}
+PLATAFORMAS = {"Uber", "DiDi", "Rappi", "Efectivo DiDi"}
 # Platillos que la tabla de recetas no tenia: se crean con lo que llevan
 # (mismos gramos que su equivalente de bistec; el pozole, los frijoles y el
 # aguacate no usan insumos que se cuenten en el inventario).
@@ -271,6 +278,16 @@ _DDL = [
         notas TEXT,
         PRIMARY KEY (forma_pago, semana)
     )""",
+    """CREATE TABLE IF NOT EXISTS cancelaciones (
+        id {serial},
+        venta_id INTEGER NOT NULL,
+        sucursal TEXT NOT NULL,
+        motivo TEXT NOT NULL,
+        pedida_por TEXT NOT NULL,
+        estado TEXT NOT NULL DEFAULT 'pendiente',
+        resuelta_por TEXT,
+        creado_en {ts}
+    )""",
     """CREATE TABLE IF NOT EXISTS ajustes (
         clave TEXT PRIMARY KEY,
         valor TEXT
@@ -348,6 +365,14 @@ def _preparar_esquema(con) -> None:
             cur.execute(_sql(con, "UPDATE formas_pago SET dia_deposito = ? WHERE forma_pago = ? AND dia_deposito IS NULL"), (dia, forma))
     con.commit()
     _sembrar(con)
+    # Formas de pago agregadas después de la siembra inicial.
+    cur = con.cursor()
+    for forma, cuenta, orden in FORMAS_PAGO_DEFAULT:
+        cur.execute(_sql(con, "SELECT 1 FROM formas_pago WHERE forma_pago = ?"), (forma,))
+        if not cur.fetchone():
+            cur.execute(_sql(con, "INSERT INTO formas_pago (forma_pago, cuenta, comision_pct, orden) VALUES (?, ?, NULL, ?)"),
+                        (forma, cuenta, orden))
+    con.commit()
 
 
 def _sql(con, consulta: str) -> str:
@@ -630,14 +655,15 @@ def descuentos(forma: dict, bruto: float) -> dict:
         "comision": round(comision + iva_comision, 2),
         "retenciones": round(retenciones, 2),
         "neto": round(bruto - comision - iva_comision - retenciones, 2),
-        "falta_comision": pct is None and forma.get("forma_pago") != "Efectivo",
+        "falta_comision": pct is None and forma.get("forma_pago") not in FORMAS_EFECTIVO,
     }
 
 
 # --- ventas ------------------------------------------------------------------
 
 def registrar_venta(fecha: str, hora: str, sucursal: str, forma_pago: str,
-                    items: list[dict], recibido: float | None = None, id_local: str | None = None) -> dict:
+                    items: list[dict], recibido: float | None = None, id_local: str | None = None,
+                    cargo_envio: float | None = None) -> dict:
     """items: [{clave, cantidad}]. El precio y el nombre se toman del menu
     del servidor, nunca de lo que mande el navegador.
 
@@ -685,8 +711,16 @@ def registrar_venta(fecha: str, hora: str, sucursal: str, forma_pago: str,
             lineas.append((ex["clave"], "+ " + ex["nombre"], cantidad, precio(ex), round(cantidad * precio(ex), 2), grupo))
     if not lineas:
         raise ValueError("La orden está vacía.")
+    if cargo_envio not in (None, "", 0):
+        try:
+            cargo_envio = round(float(cargo_envio), 2)
+        except (TypeError, ValueError):
+            raise ValueError("El cargo de envío debe ser un número.")
+        if not (0 < cargo_envio <= ENVIO_MAXIMO):
+            raise ValueError(f"El cargo de envío debe ser entre $1 y ${ENVIO_MAXIMO:,}.")
+        lineas.append((CLAVE_ENVIO, "Cargo de envío", 1.0, cargo_envio, cargo_envio, None))
     total = round(sum(l[4] for l in lineas), 2)
-    if forma_pago == "Efectivo" and recibido is not None and recibido < total:
+    if forma_pago in FORMAS_EFECTIVO and recibido is not None and recibido < total:
         raise ValueError("Lo recibido es menos que el total.")
 
     con = _conectar()
@@ -714,7 +748,9 @@ def obtener_venta(venta_id: int) -> dict | None:
         return None
     i, folio, fecha, hora, suc, forma, total, recibido, estado = filas[0]
     items = _consultar("SELECT clave, nombre, cantidad, precio_unitario, importe, grupo FROM venta_items WHERE venta_id = ? ORDER BY id", (i,))
+    pedida = _consultar("SELECT COUNT(*) FROM cancelaciones WHERE venta_id = ? AND estado = 'pendiente'", (i,))[0][0]
     return {
+        "cancelacion_pendiente": bool(pedida),
         "id": i, "folio": folio, "fecha": fecha, "hora": hora, "sucursal": suc, "forma_pago": forma,
         "total": total, "recibido": recibido,
         "cambio": round(recibido - total, 2) if recibido is not None else None, "estado": estado,
@@ -731,8 +767,66 @@ def listar_ventas(fecha: str, sucursal: str | None = None) -> list[dict]:
     return [obtener_venta(i) for (i,) in filas]
 
 
-def cancelar_venta(venta_id: int) -> None:
-    _ejecutar([("UPDATE ventas SET estado = 'cancelada' WHERE id = ?", (venta_id,))])
+def cancelar_venta(venta_id: int, usuario: str = "") -> None:
+    """Solo gerente o dueño (lo revisa main.py). Si la caja había pedido la
+    cancelación, la solicitud queda aprobada."""
+    _ejecutar([("UPDATE ventas SET estado = 'cancelada' WHERE id = ?", (venta_id,)),
+               ("UPDATE cancelaciones SET estado = 'aprobada', resuelta_por = ? WHERE venta_id = ? AND estado = 'pendiente'",
+                (usuario, venta_id))])
+
+
+# --- solicitudes de cancelación ----------------------------------------------
+# La caja no cancela: pide la cancelación con un motivo y el gerente de la
+# sucursal (o el dueño) la aprueba o la rechaza.
+
+def solicitar_cancelacion(venta_id: int, motivo: str, usuario: str) -> dict:
+    venta = obtener_venta(venta_id)
+    if venta is None:
+        raise ValueError("Esa venta no existe.")
+    if venta["estado"] != "pagada":
+        raise ValueError("Esa venta ya está cancelada.")
+    if venta["cancelacion_pendiente"]:
+        raise ValueError("Ya se pidió la cancelación de esa venta; falta que el gerente la revise.")
+    motivo = (motivo or "").strip()
+    if len(motivo) < 3:
+        raise ValueError("Escribe el motivo de la cancelación.")
+    _ejecutar([("INSERT INTO cancelaciones (venta_id, sucursal, motivo, pedida_por) VALUES (?, ?, ?, ?)",
+                (venta_id, venta["sucursal"], motivo[:300], usuario))])
+    return venta
+
+
+def cancelaciones_pendientes(sucursal: str | None = None) -> list[dict]:
+    consulta = "SELECT id, venta_id, sucursal, motivo, pedida_por, creado_en FROM cancelaciones WHERE estado = 'pendiente'"
+    params: tuple = ()
+    if sucursal:
+        consulta += " AND sucursal = ?"
+        params = (sucursal,)
+    salida = []
+    for i, venta_id, suc, motivo, quien, creado in _consultar(consulta + " ORDER BY id", params):
+        salida.append({"id": i, "venta": obtener_venta(venta_id), "sucursal": suc, "motivo": motivo,
+                       "pedida_por": quien, "creado_en": str(creado)[:16]})
+    return salida
+
+
+def obtener_cancelacion(cancelacion_id: int) -> dict | None:
+    filas = _consultar("SELECT id, venta_id, sucursal, estado FROM cancelaciones WHERE id = ?", (cancelacion_id,))
+    if not filas:
+        return None
+    i, venta_id, suc, estado = filas[0]
+    return {"id": i, "venta_id": venta_id, "sucursal": suc, "estado": estado}
+
+
+def resolver_cancelacion(cancelacion_id: int, aprobar: bool, usuario: str) -> dict:
+    c = obtener_cancelacion(cancelacion_id)
+    if c is None:
+        raise ValueError("Esa solicitud no existe.")
+    if c["estado"] != "pendiente":
+        raise ValueError("Esa solicitud ya se resolvió.")
+    if aprobar:
+        cancelar_venta(c["venta_id"], usuario)
+    else:
+        _ejecutar([("UPDATE cancelaciones SET estado = 'rechazada', resuelta_por = ? WHERE id = ?", (usuario, cancelacion_id))])
+    return c
 
 
 def sucursales() -> list[str]:
@@ -779,7 +873,7 @@ def corte_del_dia(fecha: str, sucursal: str) -> dict:
             p["cantidad"] += it["cantidad"]
             p["importe"] = round(p["importe"] + it["importe"], 2)
 
-    efectivo_ventas = next((f["total"] for f in por_forma if f["forma_pago"] == "Efectivo"), 0.0)
+    efectivo_ventas = round(sum(f["total"] for f in por_forma if f["forma_pago"] in FORMAS_EFECTIVO), 2)
     salidas = _salidas_efectivo_del_dia(fecha, sucursal)
     esperado = round(efectivo_ventas - salidas, 2)
 
@@ -821,6 +915,8 @@ def ventas_para_inventario(fecha: str, sucursal: str) -> list:
         if v["estado"] != "pagada":
             continue
         for it in v["items"]:
+            if it["clave"] == CLAVE_ENVIO:
+                continue
             receta = (menu.get(it["clave"]) or {}).get("receta") or it["clave"]
             fila = sumas.setdefault(receta, [it["nombre"].removeprefix("+ "), 0.0])
             fila[1] += it["cantidad"]

@@ -50,3 +50,9 @@ precios**, arriba de la tabla, y desaparecen al corregirlos.
 - Extra de plataforma: 20% (mediana de lo que ya cuestan de más los platillos con precio en apps). Solo aplica a lo que no tiene "Precio apps": pozole, frijoles charros, promos, Agua Ciel y Fuze tea. Se cambia en Menú y precios.
 - Siguen más baratos en apps que en el local (¿error de captura?): quesadillas natural/con carne/con pastor y campechana mediana.
 - ¿Algún platillo más tiene versión "con queso"? Hoy: alambres y parrilladas.
+
+## Caja (DP #15)
+
+- **Especiales** (frijoles con carne, etc.): esperando la lista con nombre, precio en local y en apps, y qué llevan.
+- **Efectivo DiDi**: se cobra a precio de apps y el dinero cuenta en el efectivo del corte. DiDi descuenta su comisión de esos pedidos en su depósito semanal; la liquidación de DiDi todavía no lo toma en cuenta.
+- **Ticket**: ¿quieren RFC, dirección o teléfono de cada sucursal en el ticket? Hoy solo lleva T-GRILL y la sucursal (no se inventaron datos).

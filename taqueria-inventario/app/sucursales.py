@@ -37,6 +37,7 @@ TABLAS_CON_SUCURSAL = [
     ("salidas_efectivo", ()),
     ("usuarios", ()),
     ("compras", ()),
+    ("cancelaciones", ()),
 ]
 
 
@@ -217,6 +218,8 @@ def borrar_dia(nombre: str, fecha: str) -> dict:
     borrados = {}
     if _tabla_existe(con, "venta_items"):
         cur.execute(_sql(con, "DELETE FROM venta_items WHERE venta_id IN (SELECT id FROM ventas WHERE sucursal = ? AND fecha = ?)"), (nombre, fecha))
+    if _tabla_existe(con, "cancelaciones"):
+        cur.execute(_sql(con, "DELETE FROM cancelaciones WHERE venta_id IN (SELECT id FROM ventas WHERE sucursal = ? AND fecha = ?)"), (nombre, fecha))
     for tabla, etiqueta in TABLAS_POR_DIA + [("notificaciones", "avisos")]:
         if _tabla_existe(con, tabla):
             cur.execute(_sql(con, f"DELETE FROM {tabla} WHERE sucursal = ? AND fecha = ?"), (nombre, fecha))
