@@ -44,10 +44,9 @@ precios**, arriba de la tabla, y desaparecen al corregirlos.
       Quicken. Confirmar qué incluye.
 - [ ] **Comisión de DiDi y de Rappi:** del contrato o estado de cuenta.
 
-## Menú consolidado (DP #12)
+## Menú consolidado
 
-- Precio de los extras (no se inventaron; mientras no tengan precio no aparecen en la caja): **Queso extra**, **Tortillas extra**, **Champiñones**, **Frijoles extra**, **Nopales**. Aguacate ($15) y Guacamole ($25) ya tienen.
-- ¿Cuánto llevan de inventario? (queso extra 50 g y tortillas extra 12 pz vienen de la tabla de recetas; champiñones, frijoles y nopales no se cuentan en el inventario).
-- **% de extra de plataforma** para los platillos sin "Precio apps" (Menú y precios → Extra de plataforma). Sin %, se cobran al precio del local en Uber/DiDi/Rappi.
-- ¿Algún platillo más tiene versión "con queso"? Hoy están ligados alambres (pastor, bistec, arrachera) y parrilladas (personal, grande, mega). Se liga en Menú y precios → "Es la opción «con queso» de".
-- ¿Venden chorizo o salchicha como extra? No se agregaron.
+- Extras (DP #13, precios de la familia): tortillas, frijoles, medio aguacate, salchicha, champiñones, nopales y queso a $15; guacamole $25. En apps llevan +20% ($18), el guacamole se queda en $25 (su precio en apps).
+- Extra de plataforma: 20% (mediana de lo que ya cuestan de más los platillos con precio en apps). Solo aplica a lo que no tiene "Precio apps": pozole, frijoles charros, promos, Agua Ciel y Fuze tea. Se cambia en Menú y precios.
+- Siguen más baratos en apps que en el local (¿error de captura?): quesadillas natural/con carne/con pastor y campechana mediana.
+- ¿Algún platillo más tiene versión "con queso"? Hoy: alambres y parrilladas.

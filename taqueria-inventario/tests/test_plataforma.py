@@ -205,15 +205,14 @@ def test_renombrar_y_juntar_sucursales(cliente):
 def test_menu_consolidado_con_queso_y_extras(cliente):
     menu = {m["clave"]: m for m in cliente.get("/api/v2/menu?vendibles=true", headers=MAESTRO).json()}
     assert menu["PAPCQ"]["variante_de"] == "PAPS" and menu["PAPS"]["variante_de"] is None
-    # poner precio a un extra para venderlo dentro del platillo
-    cliente.post("/api/v2/menu/completo", headers=MAESTRO, json={
-        "clave": "EXTRAT", "nombre": "Tortillas extra", "categoria": "Extras", "precio": 12, "activo": True,
-        "insumos": {"tortillas": 12}})
+    extras = {m["nombre"]: m["precio"] for m in menu.values() if m["categoria"] == "Extras"}
+    assert extras == {"Tortillas extra": 15, "Frijoles extra": 15, "Medio aguacate": 15, "Salchicha": 15,
+                      "Champiñones": 15, "Nopales": 15, "Queso extra": 15, "Guacamole": 25}
     hoy = date.today().isoformat()
     v = cliente.post("/api/v2/ventas", headers=MAESTRO, json={
         "fecha": hoy, "hora": "14:00", "sucursal": "García", "forma_pago": "Efectivo",
         "items": [{"clave": "PAPCQ", "cantidad": 2, "extras": ["AGUACATE", "EXTRAT"]}]}).json()
-    assert v["total"] == 2 * (130 + 15 + 12)
+    assert v["total"] == 2 * (130 + 15 + 15)
     assert [i["clave"] for i in v["items"]] == ["PAPCQ", "AGUACATE", "EXTRAT"]
     assert v["items"][1]["es_extra"] and v["items"][1]["cantidad"] == 2
     # un platillo no puede ir como extra
@@ -231,11 +230,12 @@ def test_menu_consolidado_con_queso_y_extras(cliente):
 
 def test_extra_de_plataforma(cliente):
     hoy = date.today().isoformat()
-    # sin precio apps y sin %: mismo precio
+    # viene con 20% para lo que no tiene precio apps
+    assert cliente.get("/api/v2/ajustes-plataforma", headers=MAESTRO).json()["pct_plataforma"] == 20
     v = cliente.post("/api/v2/ventas", headers=MAESTRO, json={
         "fecha": hoy, "hora": "15:00", "sucursal": "García", "forma_pago": "Uber",
         "items": [{"clave": "AGUACATE", "cantidad": 1}, {"clave": "TAP", "cantidad": 1}]}).json()
-    assert v["total"] == 15 + 23
+    assert v["total"] == 18 + 23
     assert cliente.post("/api/v2/ajustes-plataforma", headers=MAESTRO, json={"pct_plataforma": 30}).json()["pct_plataforma"] == 30
     menu = {m["clave"]: m for m in cliente.get("/api/v2/menu?vendibles=true", headers=MAESTRO).json()}
     assert menu["AGUACATE"]["precio_apps"] == 20      # 15 * 1.3 = 19.5 -> 20

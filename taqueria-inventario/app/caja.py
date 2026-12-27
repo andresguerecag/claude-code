@@ -128,20 +128,26 @@ MENU_SUGERIDO = {
     "REF600": ("Bebidas", "Refresco 600 ml", 35, 40),
     "AGUACIEL": ("Bebidas", "Agua Ciel", 35, None),
     "FUZETEA": ("Bebidas", "Fuze tea 600 ml", 35, None),
-    "AGUACATE": ("Extras", "Aguacate", 15, None),
+    # Extras (precios de la familia, venta en el local; en apps se les suma
+    # el % de plataforma, salvo el guacamole que tiene su precio en apps).
+    "EXTRAT": ("Extras", "Tortillas extra", 15, None),
+    "EXTRAFRIJ": ("Extras", "Frijoles extra", 15, None),
+    "AGUACATE": ("Extras", "Medio aguacate", 15, None),
+    "EXTRASALCH": ("Extras", "Salchicha", 15, None),
+    "EXTRACHAMP": ("Extras", "Champiñones", 15, None),
+    "EXTRANOP": ("Extras", "Nopales", 15, None),
+    "EXTRAQ": ("Extras", "Queso extra", 15, None),
     "GUACAMOLE": ("Extras", "Guacamole", 25, 25),
-    "EXTRAQ": ("Extras", "Queso extra", None, None),
-    "EXTRAT": ("Extras", "Tortillas extra", None, None),
-    # Extras nuevos (sin precio: lo pone la familia en Menú y precios).
-    "EXTRACHAMP": ("Extras", "Champiñones", None, None),
-    "EXTRAFRIJ": ("Extras", "Frijoles extra", None, None),
-    "EXTRANOP": ("Extras", "Nopales", None, None),
     # En la tabla de recetas pero no en la carta impresa: quedan fuera de venta.
     "PIRCH": ("Fuera del menú", "Mediana de arrachera", None, None),
     "PIRCHB": ("Fuera del menú", "Mediana de bistec con queso", None, None),
     "CCH": ("Fuera del menú", "Mediana mixta", None, None),
 }
 FUERA_DEL_MENU = {"PIRCH", "PIRCHB", "CCH"}
+# Extra de plataforma para los platillos sin "precio apps": la mediana de lo
+# que ya cuesta de más cada platillo en el Costeo Plataformas de la familia
+# (19.1%; ponderado 18.6%), redondeada. Se pone solo si nadie lo ha fijado.
+PCT_PLATAFORMA_INICIAL = 20.0
 # Menú consolidado: la versión "con queso" ya no es un botón aparte en la
 # caja, sino una casilla dentro del platillo base. variante -> base. Se
 # siguen guardando con su propia clave (receta, precio y reportes no cambian).
@@ -166,7 +172,7 @@ RECETAS_NUEVAS = {
     "FUZETEA": {"refrescos": 1.0},
     "AGUACATE": {},
     "GUACAMOLE": {},
-    "EXTRACHAMP": {}, "EXTRAFRIJ": {}, "EXTRANOP": {},
+    "EXTRACHAMP": {}, "EXTRAFRIJ": {}, "EXTRASALCH": {}, "EXTRANOP": {},
 }
 # Nombres que se pusieron en el deploy anterior (DP #3): si un platillo
 # todavia tiene ese nombre, nadie lo ha cambiado y se puede actualizar.
@@ -213,6 +219,7 @@ _NOMBRES_ANTERIORES = {
     "REF600": "Refresco 600 ml",
     "AGUACIEL": "Agua Ciel",
     "EXTRAT": "Extra de tortillas",
+    "AGUACATE": "Aguacate",
     "EXTRAQ": "Extra de queso",
     "PIRCH": "Mediana de arrachera",
     "PIRCHB": "Mediana de bistec con queso",
@@ -428,6 +435,9 @@ def _ordenar_menu_existente(con) -> None:
             cur.execute(_sql(con, "UPDATE menu SET activo = 0, categoria = ? WHERE clave = ? AND precio IS NULL"), (categoria, clave))
     # Liga cada "con queso" con su base, solo la primera vez (si la familia
     # la desliga después, no se vuelve a ligar).
+    cur.execute("SELECT valor FROM ajustes WHERE clave = 'pct_plataforma'")
+    if not cur.fetchone():
+        cur.execute(_sql(con, "INSERT INTO ajustes (clave, valor) VALUES ('pct_plataforma', ?)"), (str(PCT_PLATAFORMA_INICIAL),))
     cur.execute("SELECT valor FROM ajustes WHERE clave = 'variantes_sembradas'")
     if not cur.fetchone():
         for variante, base in VARIANTES_CON_QUESO.items():
