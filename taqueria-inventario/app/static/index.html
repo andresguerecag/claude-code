@@ -391,6 +391,14 @@
   /* ---- chips de categoría (caja) ---- */
   .chips { display: flex; gap: 6px; overflow-x: auto; padding: 0 0 10px; margin: -2px 0 4px; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
+  /* flechas para recorrer las categorías sin deslizar (computadoras de caja) */
+  .chips-envoltura { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+  .chips-envoltura .chips { flex: 1; min-width: 0; scroll-behavior: smooth; }
+  .chips-flecha { flex: none; width: 31px; height: 31px; border-radius: 50%; border: 1px solid var(--borde-fuerte); background: var(--superficie);
+    color: var(--texto); font-size: 1.3rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0 0 2px; }
+  .chips-flecha:hover { border-color: var(--marca); color: var(--marca); }
+  .chips-flecha[hidden] { display: none; }
+  @media (prefers-reduced-motion: reduce) { .chips-envoltura .chips { scroll-behavior: auto; } }
   .chip { flex: none; background: var(--superficie); color: var(--texto); border: 1px solid var(--borde-fuerte); border-radius: 999px; padding: 6px 14px; font-size: .84rem; font-weight: 500; }
   .chip:hover { border-color: var(--texto); }
   .chip.activo { background: var(--texto); color: #fff; border-color: var(--texto); }
@@ -713,7 +721,11 @@
     <div class="pos">
       <div class="pos-menu">
         <input type="search" id="pos-buscar" placeholder="Buscar platillo…" aria-label="Buscar platillo">
-        <div class="chips" id="pos-chips" role="toolbar" aria-label="Filtrar por categoría"></div>
+        <div class="chips-envoltura">
+          <button type="button" class="chips-flecha izq" id="chips-izq" aria-label="Ver categorías anteriores" hidden>‹</button>
+          <div class="chips" id="pos-chips" role="toolbar" aria-label="Filtrar por categoría"></div>
+          <button type="button" class="chips-flecha der" id="chips-der" aria-label="Ver más categorías" hidden>›</button>
+        </div>
         <div id="pos-platillos"></div>
       </div>
       <div class="pos-fondo" id="pos-fondo" hidden></div>
@@ -1452,7 +1464,9 @@ const CATEGORIA_EXTRAS = 'Extras', SIN_EXTRAS = ['Bebidas', 'Extras'];
 const platillo = clave => posMenu.find(x => x.clave === clave);
 const conQuesoDe = m => posMenu.find(x => x.variante_de === m.clave);
 const extrasPara = m => SIN_EXTRAS.includes(m.categoria) ? [] : posMenu.filter(x => x.categoria === CATEGORIA_EXTRAS);
-const esBotonCaja = m => m.categoria !== CATEGORIA_EXTRAS && !(m.variante_de && platillo(m.variante_de));
+// Los extras también se venden solos (ej. solo tortillas extra): salen como
+// botones en su categoría, sin ventanita de opciones.
+const esBotonCaja = m => !(m.variante_de && platillo(m.variante_de));
 // Cada línea de la orden: platillo + extras + cantidad.
 function claveLinea(clave, extras) { return clave + '|' + [...extras].sort().join(','); }
 function agregarLinea(clave, extras = [], cant = 1) {
@@ -1513,10 +1527,30 @@ function pintarChips() {
   const box = document.getElementById('pos-chips');
   box.innerHTML = posMenu.length ? cats.map(c => `<button class="chip ${c === posCategoria ? 'activo' : ''}" aria-pressed="${c === posCategoria}">${esc(c)}</button>`).join('') : '';
   box.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
+    const desplazado = box.scrollLeft;
     posCategoria = b.textContent;
     pintarChips(); pintarPlatillos();
+    box.style.scrollBehavior = 'auto'; box.scrollLeft = desplazado; box.style.scrollBehavior = '';
+    actualizarFlechasChips();
   }));
+  requestAnimationFrame(actualizarFlechasChips);
 }
+
+// Flechas ‹ ›: aparecen solo si hay categorías escondidas de ese lado.
+function actualizarFlechasChips() {
+  const box = document.getElementById('pos-chips');
+  const hay = box.scrollWidth > box.clientWidth + 2;
+  document.getElementById('chips-izq').hidden = !hay || box.scrollLeft <= 2;
+  document.getElementById('chips-der').hidden = !hay || box.scrollLeft + box.clientWidth >= box.scrollWidth - 2;
+}
+for (const [id, dir] of [['chips-izq', -1], ['chips-der', 1]]) {
+  document.getElementById(id).addEventListener('click', () => {
+    const box = document.getElementById('pos-chips');
+    box.scrollBy({ left: dir * box.clientWidth * 0.7 });
+  });
+}
+document.getElementById('pos-chips').addEventListener('scroll', actualizarFlechasChips, { passive: true });
+window.addEventListener('resize', actualizarFlechasChips);
 
 function pintarPlatillos() {
   const box = document.getElementById('pos-platillos');
