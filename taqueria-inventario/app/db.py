@@ -19,9 +19,22 @@ def usando_postgres() -> bool:
     return bool(DATABASE_URL)
 
 
+# Si la base de datos no contesta, mejor fallar rápido con un mensaje claro
+# que dejar la petición colgada (antes, una conexión atorada podía congelar
+# la plataforma completa).
+CONNECT_TIMEOUT_SEGUNDOS = 8
+
+
+class BaseDeDatosNoDisponible(Exception):
+    pass
+
+
 def conectar():
     import psycopg2
-    return psycopg2.connect(DATABASE_URL)
+    try:
+        return psycopg2.connect(DATABASE_URL, connect_timeout=CONNECT_TIMEOUT_SEGUNDOS)
+    except psycopg2.OperationalError as e:
+        raise BaseDeDatosNoDisponible(str(e).strip().splitlines()[0] if str(e).strip() else "sin respuesta") from e
 
 
 def inicializar_tablas():

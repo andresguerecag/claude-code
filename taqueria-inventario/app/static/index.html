@@ -1186,7 +1186,11 @@ function esc(t) {
 async function pedirJSON(url, opciones) {
   const resp = await fetch(url, opciones);
   const data = await resp.json().catch(() => ({}));
-  if (!resp.ok) throw new Error(data.detail || `Error ${resp.status}`);
+  if (!resp.ok) {
+    // 503 = la base de datos no contesta: para la caja equivale a estar sin conexión
+    if (resp.status === 503) throw new TypeError(data.detail || 'Servicio no disponible');
+    throw new Error(data.detail || `Error ${resp.status}`);
+  }
   return data;
 }
 const postJSON = (url, cuerpo) => pedirJSON(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });

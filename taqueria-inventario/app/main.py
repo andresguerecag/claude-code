@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 
 _logger = logging.getLogger("uvicorn.error")
 
-from . import asesor_compras, caja, colchon, operacion, compras, dinero, exportar, historial, historial_dinero, pareto, reconciliacion, respaldo, resumen_ia, usuarios
+from . import asesor_compras, caja, db, colchon, operacion, compras, dinero, exportar, historial, historial_dinero, pareto, reconciliacion, respaldo, resumen_ia, usuarios
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -55,8 +55,20 @@ def requiere_acceso(request: Request, credenciales: HTTPBasicCredentials | None 
 app = FastAPI(title="Conciliacion de inventario - Taqueria", dependencies=[Depends(requiere_acceso)])
 
 
+@app.exception_handler(db.BaseDeDatosNoDisponible)
+def manejar_base_no_disponible(request: Request, exc: Exception):
+    """La base de datos (Supabase) no contestó a tiempo: 503 con un mensaje
+    claro. La caja lo trata como "sin conexión" y guarda la venta para
+    subirla después."""
+    _logger.error("Base de datos no disponible en %s: %s", request.url.path, exc)
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "La base de datos no responde en este momento. La caja sigue cobrando y sube las ventas sola cuando regrese."},
+    )
+
+
 @app.exception_handler(Exception)
-async def manejar_error_inesperado(request: Request, exc: Exception):
+def manejar_error_inesperado(request: Request, exc: Exception):
     """Si algo truena sin que lo hayamos previsto, esto evita que el
     navegador reciba una pagina de error en HTML (que no se puede leer como
     JSON y confunde con un mensaje tipo "Unexpected token") -- en vez de
@@ -174,33 +186,33 @@ async def reconciliar(
 
 
 @app.get("/api/historial")
-async def ver_historial(sucursal: str | None = None, desde: str | None = None, hasta: str | None = None):
+def ver_historial(sucursal: str | None = None, desde: str | None = None, hasta: str | None = None):
     return historial.listar_historial(sucursal=sucursal, desde=desde, hasta=hasta)
 
 
 @app.delete("/api/historial/{fecha}/{sucursal}")
-async def borrar_reporte_historial(fecha: str, sucursal: str):
+def borrar_reporte_historial(fecha: str, sucursal: str):
     historial.eliminar_reporte(fecha, sucursal)
     return {"ok": True}
 
 
 @app.get("/api/dashboard")
-async def ver_dashboard(sucursal: str | None = None, desde: str | None = None, hasta: str | None = None):
+def ver_dashboard(sucursal: str | None = None, desde: str | None = None, hasta: str | None = None):
     return historial.dashboard(sucursal=sucursal, desde=desde, hasta=hasta)
 
 
 @app.get("/api/mermas")
-async def ver_mermas(sucursal: str | None = None, desde: str | None = None, hasta: str | None = None, insumo: str | None = None):
+def ver_mermas(sucursal: str | None = None, desde: str | None = None, hasta: str | None = None, insumo: str | None = None):
     return historial.mermas_detalle(sucursal=sucursal, desde=desde, hasta=hasta, insumo=insumo)
 
 
 @app.get("/api/resumen-ia/disponible")
-async def resumen_ia_disponible():
+def resumen_ia_disponible():
     return {"disponible": resumen_ia.disponible()}
 
 
 @app.get("/api/resumen-ia")
-async def ver_resumen_ia(sucursal: str | None = None, desde: str | None = None, hasta: str | None = None):
+def ver_resumen_ia(sucursal: str | None = None, desde: str | None = None, hasta: str | None = None):
     datos = historial.dashboard(sucursal=sucursal, desde=desde, hasta=hasta)
     texto = resumen_ia.generar_resumen(datos)
     if texto is None:
@@ -209,14 +221,14 @@ async def ver_resumen_ia(sucursal: str | None = None, desde: str | None = None, 
 
 
 @app.get("/api/pendientes-acumulados")
-async def ver_pendientes_acumulados():
+def ver_pendientes_acumulados():
     """Platillos no identificados de todo el historial, sumados y ordenados
     por volumen -- para priorizar una sesión de afinar recetas."""
     return historial.pendientes_acumulados()
 
 
 @app.get("/api/historial/{fecha}/{sucursal}")
-async def ver_reporte_historial(fecha: str, sucursal: str):
+def ver_reporte_historial(fecha: str, sucursal: str):
     reporte = historial.obtener_reporte(fecha, sucursal)
     if reporte is None:
         raise HTTPException(status_code=404, detail="No hay reporte guardado para esa fecha y sucursal.")
@@ -259,7 +271,7 @@ async def exportar_reporte(
 
 
 @app.post("/api/mapeo")
-async def guardar_mapeo(payload: dict = Body(...)):
+def guardar_mapeo(payload: dict = Body(...)):
     """Guarda la correccion manual de una clave no identificada: a que clave
     de receta corresponde, o IGNORAR si no debe entrar al calculo (ej.
     refrescos, que se comparan distinto)."""
@@ -272,7 +284,7 @@ async def guardar_mapeo(payload: dict = Body(...)):
 
 
 @app.get("/api/mapeo")
-async def listar_mapeo():
+def listar_mapeo():
     """Todos los mapeos manuales guardados, para poder revisarlos y
     corregirlos (ej. algo marcado como 'ignorar' que ahora si se quiere
     contemplar)."""
@@ -280,18 +292,18 @@ async def listar_mapeo():
 
 
 @app.delete("/api/mapeo/{clave}")
-async def eliminar_mapeo(clave: str):
+def eliminar_mapeo(clave: str):
     reconciliacion.eliminar_mapeo_manual(clave)
     return {"ok": True}
 
 
 @app.get("/api/recetas")
-async def listar_recetas():
+def listar_recetas():
     return reconciliacion.listar_recetas()
 
 
 @app.post("/api/recetas")
-async def guardar_receta(payload: dict = Body(...)):
+def guardar_receta(payload: dict = Body(...)):
     clave = payload.get("clave")
     nombre = payload.get("nombre", "")
     receta_por_unidad = payload.get("receta_por_unidad", {})
@@ -305,7 +317,7 @@ async def guardar_receta(payload: dict = Body(...)):
 
 
 @app.delete("/api/recetas/{clave}")
-async def eliminar_receta(clave: str):
+def eliminar_receta(clave: str):
     reconciliacion.eliminar_receta(clave)
     return {"ok": True}
 
@@ -349,12 +361,12 @@ async def reconciliar_dinero(
 
 
 @app.get("/api/dinero/historial")
-async def ver_historial_dinero(sucursal: str | None = None, desde: str | None = None, hasta: str | None = None):
+def ver_historial_dinero(sucursal: str | None = None, desde: str | None = None, hasta: str | None = None):
     return historial_dinero.listar_historial(sucursal=sucursal, desde=desde, hasta=hasta)
 
 
 @app.get("/api/dinero/historial/{fecha}/{sucursal}")
-async def ver_reporte_historial_dinero(fecha: str, sucursal: str):
+def ver_reporte_historial_dinero(fecha: str, sucursal: str):
     reporte = historial_dinero.obtener_reporte(fecha, sucursal)
     if reporte is None:
         raise HTTPException(status_code=404, detail="No hay reporte de dinero guardado para esa fecha y sucursal.")
@@ -362,28 +374,28 @@ async def ver_reporte_historial_dinero(fecha: str, sucursal: str):
 
 
 @app.delete("/api/dinero/historial/{fecha}/{sucursal}")
-async def borrar_reporte_historial_dinero(fecha: str, sucursal: str):
+def borrar_reporte_historial_dinero(fecha: str, sucursal: str):
     historial_dinero.eliminar_reporte(fecha, sucursal)
     return {"ok": True}
 
 
 @app.get("/api/dinero/dashboard")
-async def ver_dashboard_dinero(sucursal: str | None = None, desde: str | None = None, hasta: str | None = None):
+def ver_dashboard_dinero(sucursal: str | None = None, desde: str | None = None, hasta: str | None = None):
     return historial_dinero.dashboard(sucursal=sucursal, desde=desde, hasta=hasta)
 
 
 @app.get("/api/dinero/pendientes-acumulados")
-async def ver_pendientes_acumulados_dinero():
+def ver_pendientes_acumulados_dinero():
     return historial_dinero.pendientes_acumulados()
 
 
 @app.get("/api/dinero/categorias")
-async def listar_categorias_gasto():
+def listar_categorias_gasto():
     return dinero.listar_categorias()
 
 
 @app.post("/api/dinero/categorias")
-async def guardar_categoria_gasto(payload: dict = Body(...)):
+def guardar_categoria_gasto(payload: dict = Body(...)):
     nombre = payload.get("nombre")
     grupo = payload.get("grupo", "General")
     if not nombre:
@@ -396,13 +408,13 @@ async def guardar_categoria_gasto(payload: dict = Body(...)):
 
 
 @app.delete("/api/dinero/categorias/{nombre}")
-async def eliminar_categoria_gasto(nombre: str):
+def eliminar_categoria_gasto(nombre: str):
     dinero.eliminar_categoria(nombre)
     return {"ok": True}
 
 
 @app.post("/api/dinero/mapeo")
-async def guardar_mapeo_gasto(payload: dict = Body(...)):
+def guardar_mapeo_gasto(payload: dict = Body(...)):
     """Asigna manualmente un concepto de gasto en texto libre (ej. 'SUPER')
     a una categoria fija, o IGNORAR si no debe contar (nunca se adivina)."""
     concepto = payload.get("concepto")
@@ -414,13 +426,13 @@ async def guardar_mapeo_gasto(payload: dict = Body(...)):
 
 
 @app.get("/api/dinero/colchon")
-async def ver_colchon(sucursal: str, mes: str):
+def ver_colchon(sucursal: str, mes: str):
     """mes en formato 'YYYY-MM'."""
     return colchon.calcular_debo_tener(sucursal, mes)
 
 
 @app.post("/api/dinero/colchon/inicial")
-async def guardar_colchon_inicial(payload: dict = Body(...)):
+def guardar_colchon_inicial(payload: dict = Body(...)):
     """Colchon inicial del mes (el sobrante real del mes anterior) -- se
     captura a mano, nunca se asume $0."""
     sucursal = payload.get("sucursal")
@@ -433,7 +445,7 @@ async def guardar_colchon_inicial(payload: dict = Body(...)):
 
 
 @app.post("/api/dinero/colchon/salida")
-async def agregar_salida_efectivo(payload: dict = Body(...)):
+def agregar_salida_efectivo(payload: dict = Body(...)):
     """Registra una salida grande de efectivo (nomina, compra al mayoreo) --
     usa las mismas categorias que los gastos chicos del corte diario."""
     fecha = payload.get("fecha")
@@ -448,13 +460,13 @@ async def agregar_salida_efectivo(payload: dict = Body(...)):
 
 
 @app.delete("/api/dinero/colchon/salida/{id_salida}")
-async def eliminar_salida_efectivo(id_salida: int):
+def eliminar_salida_efectivo(id_salida: int):
     colchon.eliminar_salida_efectivo(id_salida)
     return {"ok": True}
 
 
 @app.get("/api/v2/pareto")
-async def ver_pareto(desde: str | None = None, hasta: str | None = None, sucursal: str | None = None):
+def ver_pareto(desde: str | None = None, hasta: str | None = None, sucursal: str | None = None):
     """80/20 de insumos por costo y por cantidad, sobre las compras reales."""
     return pareto.analisis(desde=desde, hasta=hasta, sucursal=sucursal)
 
@@ -469,17 +481,17 @@ def _valor_error(fn, *args, **kwargs):
 
 
 @app.get("/api/v2/menu")
-async def v2_menu(vendibles: bool = False, insumos: bool = False):
+def v2_menu(vendibles: bool = False, insumos: bool = False):
     return caja.listar_menu(solo_vendibles=vendibles, con_insumos=insumos)
 
 
 @app.get("/api/v2/categorias-menu")
-async def v2_categorias_menu():
+def v2_categorias_menu():
     return caja.CATEGORIAS
 
 
 @app.post("/api/v2/menu/completo")
-async def v2_guardar_platillo_completo(payload: dict = Body(...)):
+def v2_guardar_platillo_completo(payload: dict = Body(...)):
     """Nombre, categoria, precio y lo que lleva el platillo, en un solo paso."""
     precio = payload.get("precio")
     clave = _valor_error(
@@ -493,7 +505,7 @@ async def v2_guardar_platillo_completo(payload: dict = Body(...)):
 
 
 @app.post("/api/v2/menu")
-async def v2_guardar_platillo(payload: dict = Body(...)):
+def v2_guardar_platillo(payload: dict = Body(...)):
     precio = payload.get("precio")
     _valor_error(
         caja.guardar_platillo,
@@ -505,18 +517,18 @@ async def v2_guardar_platillo(payload: dict = Body(...)):
 
 
 @app.delete("/api/v2/menu/{clave}")
-async def v2_eliminar_platillo(clave: str):
+def v2_eliminar_platillo(clave: str):
     caja.eliminar_platillo(clave)
     return {"ok": True}
 
 
 @app.get("/api/v2/formas-pago")
-async def v2_formas_pago():
+def v2_formas_pago():
     return caja.listar_formas_pago()
 
 
 @app.post("/api/v2/formas-pago")
-async def v2_guardar_comision(payload: dict = Body(...)):
+def v2_guardar_comision(payload: dict = Body(...)):
     def num(campo):
         v = payload.get(campo)
         return float(v) if v not in (None, "") else None
@@ -530,12 +542,12 @@ async def v2_guardar_comision(payload: dict = Body(...)):
 
 
 @app.get("/api/v2/liquidaciones")
-async def v2_liquidaciones(semanas: int = 8):
+def v2_liquidaciones(semanas: int = 8):
     return caja.liquidaciones(semanas=max(1, min(semanas, 26)))
 
 
 @app.post("/api/v2/liquidaciones")
-async def v2_guardar_liquidacion(payload: dict = Body(...)):
+def v2_guardar_liquidacion(payload: dict = Body(...)):
     monto = payload.get("monto")
     _valor_error(
         caja.guardar_liquidacion, str(payload.get("forma_pago", "")), str(payload.get("semana", "")),
@@ -545,7 +557,7 @@ async def v2_guardar_liquidacion(payload: dict = Body(...)):
 
 
 @app.post("/api/v2/ventas")
-async def v2_registrar_venta(request: Request, payload: dict = Body(...)):
+def v2_registrar_venta(request: Request, payload: dict = Body(...)):
     recibido = payload.get("recibido")
     # Un usuario ligado a una sucursal siempre cobra en la suya.
     sucursal = request.state.usuario.get("sucursal") or str(payload.get("sucursal", ""))
@@ -559,28 +571,28 @@ async def v2_registrar_venta(request: Request, payload: dict = Body(...)):
 
 
 @app.get("/api/v2/ventas")
-async def v2_listar_ventas(fecha: str, sucursal: str | None = None):
+def v2_listar_ventas(fecha: str, sucursal: str | None = None):
     return caja.listar_ventas(fecha, sucursal or None)
 
 
 @app.post("/api/v2/ventas/{venta_id}/cancelar")
-async def v2_cancelar_venta(venta_id: int):
+def v2_cancelar_venta(venta_id: int):
     caja.cancelar_venta(venta_id)
     return {"ok": True}
 
 
 @app.get("/api/v2/sucursales")
-async def v2_sucursales():
+def v2_sucursales():
     return caja.sucursales()
 
 
 @app.get("/api/v2/corte")
-async def v2_corte(fecha: str, sucursal: str):
+def v2_corte(fecha: str, sucursal: str):
     return caja.corte_del_dia(fecha, sucursal)
 
 
 @app.post("/api/v2/corte")
-async def v2_guardar_conteo(payload: dict = Body(...)):
+def v2_guardar_conteo(payload: dict = Body(...)):
     contado = payload.get("efectivo_contado")
     if not payload.get("fecha") or not payload.get("sucursal") or contado in (None, ""):
         raise HTTPException(status_code=400, detail="Falta fecha, sucursal o efectivo contado.")
@@ -610,7 +622,7 @@ async def v2_inventario(formato_corte: UploadFile = File(...), fecha: str = Form
 
 
 @app.get("/api/v2/inventario-dia")
-async def v2_inventario_dia(request: Request, fecha: str, sucursal: str):
+def v2_inventario_dia(request: Request, fecha: str, sucursal: str):
     sucursal = request.state.usuario.get("sucursal") or sucursal
     conteo = operacion.conteo_del_dia(fecha, sucursal)
     comp = operacion.comparativo_del_dia(fecha, sucursal)
@@ -620,34 +632,34 @@ async def v2_inventario_dia(request: Request, fecha: str, sucursal: str):
 
 
 @app.post("/api/v2/inventario-dia")
-async def v2_guardar_inventario_dia(request: Request, payload: dict = Body(...)):
+def v2_guardar_inventario_dia(request: Request, payload: dict = Body(...)):
     sucursal = request.state.usuario.get("sucursal") or str(payload.get("sucursal", "")).strip()
     fecha = str(payload.get("fecha", ""))
     if not fecha or not sucursal:
         raise HTTPException(status_code=400, detail="Falta fecha o sucursal.")
     _valor_error(operacion.guardar_conteo, fecha, sucursal, payload.get("productos") or [])
-    return await v2_inventario_dia(request, fecha, sucursal)
+    return v2_inventario_dia(request, fecha, sucursal)
 
 
 @app.get("/api/v2/resumen-dia")
-async def v2_resumen_dia(fecha: str):
+def v2_resumen_dia(fecha: str):
     return operacion.resumen_del_dia(fecha)
 
 
 @app.get("/api/v2/categorias-gasto")
-async def v2_categorias_gasto():
+def v2_categorias_gasto():
     return dinero.listar_categorias()
 
 
 @app.get("/api/v2/salidas")
-async def v2_salidas(request: Request, fecha: str, sucursal: str):
+def v2_salidas(request: Request, fecha: str, sucursal: str):
     """Salidas de efectivo de un día (las mismas que descuenta el corte)."""
     sucursal = request.state.usuario.get("sucursal") or sucursal
     return colchon.listar_salidas_efectivo(sucursal, fecha)
 
 
 @app.post("/api/v2/salidas")
-async def v2_registrar_salida(request: Request, payload: dict = Body(...)):
+def v2_registrar_salida(request: Request, payload: dict = Body(...)):
     sucursal = request.state.usuario.get("sucursal") or str(payload.get("sucursal", "")).strip()
     fecha = str(payload.get("fecha", ""))
     concepto = str(payload.get("concepto", "")).strip()
@@ -662,18 +674,18 @@ async def v2_registrar_salida(request: Request, payload: dict = Body(...)):
 
 
 @app.delete("/api/v2/salidas/{id_salida}")
-async def v2_borrar_salida(id_salida: int):
+def v2_borrar_salida(id_salida: int):
     colchon.eliminar_salida_efectivo(id_salida)
     return {"ok": True}
 
 
 @app.get("/api/v2/saldos")
-async def v2_saldos(desde: str, hasta: str, sucursal: str | None = None):
+def v2_saldos(desde: str, hasta: str, sucursal: str | None = None):
     return caja.saldos_estimados(desde, hasta, sucursal or None)
 
 
 @app.get("/api/v2/quicken.csv")
-async def v2_quicken_csv(cuenta: str, desde: str, hasta: str, sucursal: str | None = None):
+def v2_quicken_csv(cuenta: str, desde: str, hasta: str, sucursal: str | None = None):
     import io
     contenido = caja.csv_quicken(cuenta, desde, hasta, sucursal or None)
     nombre = f"quicken_{cuenta.replace(' ', '-')}_{desde}_a_{hasta}.csv"
@@ -687,17 +699,17 @@ async def v2_quicken_csv(cuenta: str, desde: str, hasta: str, sucursal: str | No
 # --- usuarios y permisos -------------------------------------------------------
 
 @app.get("/api/yo")
-async def quien_soy(request: Request):
+def quien_soy(request: Request):
     return {**request.state.usuario, "roles": usuarios.ROLES}
 
 
 @app.get("/api/usuarios")
-async def listar_usuarios():
+def listar_usuarios():
     return usuarios.listar()
 
 
 @app.post("/api/usuarios")
-async def crear_usuario(payload: dict = Body(...)):
+def crear_usuario(payload: dict = Body(...)):
     _valor_error(usuarios.crear, str(payload.get("usuario", "")), str(payload.get("nombre", "")),
                  str(payload.get("rol", "")), payload.get("sucursal"), str(payload.get("password", "")))
     return {"ok": True}
@@ -709,7 +721,7 @@ def _no_a_ti_mismo(request: Request, usuario: str, accion: str):
 
 
 @app.post("/api/usuarios/{usuario}")
-async def actualizar_usuario(request: Request, usuario: str, payload: dict = Body(...)):
+def actualizar_usuario(request: Request, usuario: str, payload: dict = Body(...)):
     rol = str(payload.get("rol", ""))
     activo = bool(payload.get("activo", True))
     if not activo or rol != "dueno":
@@ -719,20 +731,20 @@ async def actualizar_usuario(request: Request, usuario: str, payload: dict = Bod
 
 
 @app.post("/api/usuarios/{usuario}/password")
-async def cambiar_password_usuario(usuario: str, payload: dict = Body(...)):
+def cambiar_password_usuario(usuario: str, payload: dict = Body(...)):
     _valor_error(usuarios.cambiar_password, usuario, str(payload.get("password", "")))
     return {"ok": True}
 
 
 @app.delete("/api/usuarios/{usuario}")
-async def eliminar_usuario(request: Request, usuario: str):
+def eliminar_usuario(request: Request, usuario: str):
     _no_a_ti_mismo(request, usuario, "borrar")
     usuarios.eliminar(usuario)
     return {"ok": True}
 
 
 @app.get("/api/v2/respaldo.xlsx")
-async def descargar_respaldo():
+def descargar_respaldo():
     """Toda la base de datos en un Excel (una hoja por tabla), para tenerla
     respaldada fuera del servidor."""
     import io
@@ -746,7 +758,7 @@ async def descargar_respaldo():
 
 
 @app.get("/api/compras")
-async def listar_compras(
+def listar_compras(
     ingrediente: str | None = None, proveedor: str | None = None,
     desde: str | None = None, hasta: str | None = None, sucursal: str | None = None,
 ):
@@ -754,7 +766,7 @@ async def listar_compras(
 
 
 @app.post("/api/compras")
-async def agregar_compra(payload: dict = Body(...)):
+def agregar_compra(payload: dict = Body(...)):
     fecha = payload.get("fecha")
     ingrediente = payload.get("ingrediente")
     proveedor = payload.get("proveedor")
@@ -777,30 +789,30 @@ async def agregar_compra(payload: dict = Body(...)):
 
 
 @app.delete("/api/compras/{id_compra}")
-async def eliminar_compra(id_compra: int):
+def eliminar_compra(id_compra: int):
     compras.eliminar_compra(id_compra)
     return {"ok": True}
 
 
 @app.get("/api/compras/comparar")
-async def comparar_precio_compra(ingrediente: str, precio_total: float, cantidad: float | None = None, unidad: str | None = None):
+def comparar_precio_compra(ingrediente: str, precio_total: float, cantidad: float | None = None, unidad: str | None = None):
     return compras.comparar_precio(ingrediente, cantidad, unidad, precio_total)
 
 
 @app.get("/api/compras/sugerencias-proveedor")
-async def sugerencias_proveedor(proveedor: str):
+def sugerencias_proveedor(proveedor: str):
     """"Voy a comprar a X" -- que ingredientes ya se han comprado ahi antes
     y si conviene aprovechar o mejor comprarlos en otro proveedor."""
     return compras.sugerir_por_proveedor(proveedor)
 
 
 @app.get("/api/compras/asesor/disponible")
-async def asesor_disponible():
+def asesor_disponible():
     return {"disponible": asesor_compras.disponible()}
 
 
 @app.post("/api/compras/asesor")
-async def preguntar_asesor(payload: dict = Body(...)):
+def preguntar_asesor(payload: dict = Body(...)):
     pregunta = payload.get("pregunta")
     ingrediente = payload.get("ingrediente")
     precio_total = payload.get("precio_total")
@@ -839,13 +851,13 @@ self.addEventListener('fetch', e => {
 
 
 @app.get("/sw.js")
-async def service_worker():
+def service_worker():
     from fastapi.responses import Response
     return Response(_SERVICE_WORKER, media_type="application/javascript", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/")
-async def index():
+def index():
     return FileResponse(STATIC_DIR / "index.html")
 
 
