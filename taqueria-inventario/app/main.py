@@ -654,6 +654,7 @@ def v2_registrar_venta(request: Request, payload: dict = Body(...)):
         payload.get("id_local"),
         payload.get("cargo_envio") or None,
         bool(payload.get("para_llevar")),
+        request.state.usuario.get("rol") == "dueno",
     )
 
 

@@ -146,6 +146,7 @@ MENU_SUGERIDO = {
     "EXTRACHAMP": ("Extras", "Champiñones", 15, None),
     "EXTRANOP": ("Extras", "Nopales", 15, None),
     "EXTRAQ": ("Extras", "Queso extra", 15, None),
+    "EXTRACHOR": ("Extras", "Chorizo extra", 15, None),
     "GUACAMOLE": ("Extras", "Guacamole", 25, None),
     # En la tabla de recetas pero no en la carta impresa: quedan fuera de venta.
     "PIRCH": ("Fuera del menú", "Mediana de arrachera", None, None),
@@ -182,7 +183,7 @@ RECETAS_NUEVAS = {
     "FUZETEA": {"refrescos": 1.0},
     "AGUACATE": {},
     "GUACAMOLE": {},
-    "EXTRACHAMP": {}, "EXTRAFRIJ": {}, "EXTRASALCH": {}, "EXTRANOP": {},
+    "EXTRACHAMP": {}, "EXTRAFRIJ": {}, "EXTRASALCH": {}, "EXTRANOP": {}, "EXTRACHOR": {},
 }
 # Nombres que se pusieron en el deploy anterior (DP #3): si un platillo
 # todavia tiene ese nombre, nadie lo ha cambiado y se puede actualizar.
@@ -673,7 +674,8 @@ def descuentos(forma: dict, bruto: float) -> dict:
 
 def registrar_venta(fecha: str, hora: str, sucursal: str, forma_pago: str,
                     items: list[dict], recibido: float | None = None, id_local: str | None = None,
-                    cargo_envio: float | None = None, para_llevar: bool = False) -> dict:
+                    cargo_envio: float | None = None, para_llevar: bool = False,
+                    permitir_precio: bool = False) -> dict:
     """items: [{clave, cantidad}]. El precio y el nombre se toman del menu
     del servidor, nunca de lo que mande el navegador.
 
@@ -681,7 +683,12 @@ def registrar_venta(fecha: str, hora: str, sucursal: str, forma_pago: str,
     la operación es idempotente: si esa venta ya se registró, se regresa la
     misma en vez de duplicarla. Una venta que se cobró sin internet ya se
     cobró de verdad, así que se acepta aunque el platillo se haya quitado de
-    la venta mientras tanto (mientras siga en el menú con precio)."""
+    la venta mientras tanto (mientras siga en el menú con precio).
+
+    `permitir_precio` (solo el dueño, lo decide main.py): para capturar una
+    venta atrasada tal como se cobró, cada platillo puede traer "precio"
+    (unitario) y cada extra puede venir como {clave, precio}. Sin permiso,
+    esos precios se ignoran y manda el menú."""
     id_local = (id_local or "").strip()[:64] or None
     if id_local:
         ya = _consultar("SELECT id FROM ventas WHERE id_local = ?", (id_local,))
@@ -698,7 +705,15 @@ def registrar_venta(fecha: str, hora: str, sucursal: str, forma_pago: str,
     else:
         menu = {m["clave"]: m for m in listar_menu(solo_vendibles=True)}
 
-    def precio(p):
+    def precio(p, pedido=None):
+        if permitir_precio and pedido not in (None, ""):
+            try:
+                v = round(float(pedido), 2)
+            except (TypeError, ValueError):
+                raise ValueError(f"Precio inválido para {p['nombre']}.")
+            if v < 0:
+                raise ValueError(f"Precio inválido para {p['nombre']}.")
+            return v
         return p["precio_apps"] if forma_pago in PLATAFORMAS and p["precio_apps"] else p["precio"]
 
     # Cada platillo puede llevar extras (aguacate, queso, tortillas...): se
@@ -713,12 +728,16 @@ def registrar_venta(fecha: str, hora: str, sucursal: str, forma_pago: str,
         if clave not in menu:
             raise ValueError(f"El platillo {clave} no está en el menú o no tiene precio.")
         p = menu[clave]
-        lineas.append((clave, p["nombre"], cantidad, precio(p), round(cantidad * precio(p), 2), grupo))
+        pu = precio(p, it.get("precio"))
+        lineas.append((clave, p["nombre"], cantidad, pu, round(cantidad * pu, 2), grupo))
         for extra in it.get("extras") or []:
-            ex = menu.get(str(extra).strip().upper())
+            pedido = extra.get("precio") if isinstance(extra, dict) else None
+            clave_ex = extra.get("clave") if isinstance(extra, dict) else extra
+            ex = menu.get(str(clave_ex).strip().upper())
             if not ex or ex["categoria"] != CATEGORIA_EXTRAS:
-                raise ValueError(f"El extra {extra} no está en el menú o no tiene precio.")
-            lineas.append((ex["clave"], "+ " + ex["nombre"], cantidad, precio(ex), round(cantidad * precio(ex), 2), grupo))
+                raise ValueError(f"El extra {clave_ex} no está en el menú o no tiene precio.")
+            pe = precio(ex, pedido)
+            lineas.append((ex["clave"], "+ " + ex["nombre"], cantidad, pe, round(cantidad * pe, 2), grupo))
     if not lineas:
         raise ValueError("La orden está vacía.")
     if cargo_envio not in (None, "", 0):
@@ -888,6 +907,10 @@ def corte_del_dia(fecha: str, sucursal: str) -> dict:
             p["cantidad"] += it["cantidad"]
             p["importe"] = round(p["importe"] + it["importe"], 2)
 
+    # El efectivo que debe haber en caja = ventas en efectivo de la caja +
+    # pedidos de DiDi pagados en efectivo.
+    por_tipo = {forma: round(sum(f["total"] for f in por_forma if f["forma_pago"] == forma), 2)
+                for forma in ("Efectivo", "Efectivo DiDi")}
     efectivo_ventas = round(sum(f["total"] for f in por_forma if f["forma_pago"] in FORMAS_EFECTIVO), 2)
     salidas = _salidas_efectivo_del_dia(fecha, sucursal)
     esperado = round(efectivo_ventas - salidas, 2)
@@ -902,6 +925,8 @@ def corte_del_dia(fecha: str, sucursal: str) -> dict:
         "platillos": sorted(platillos.values(), key=lambda p: p["importe"], reverse=True),
         "efectivo": {
             "ventas_en_efectivo": efectivo_ventas,
+            "ventas_caja": por_tipo["Efectivo"],
+            "ventas_efectivo_didi": por_tipo["Efectivo DiDi"],
             "salidas_registradas": salidas,
             "esperado": esperado,
             "contado": contado,

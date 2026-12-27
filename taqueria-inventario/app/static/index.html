@@ -2079,7 +2079,8 @@ async function cargarCorte() {
     <section class="tarjeta-cuadre" id="corte-cuadre">
       <div class="cuadre-cab"><h3>Efectivo en caja</h3><span id="corte-badge">${badgeCuadre(e.diferencia)}</span></div>
       <dl class="cuadre-cuentas">
-        <div><dt>Ventas en efectivo</dt><dd>${fmtMoneda(e.ventas_en_efectivo)}</dd></div>
+        <div><dt>Ventas en efectivo (caja)</dt><dd>${fmtMoneda(e.ventas_caja ?? e.ventas_en_efectivo)}</dd></div>
+        <div><dt>Más Efectivo DiDi</dt><dd>${fmtMoneda(e.ventas_efectivo_didi ?? 0)}</dd></div>
         <div><dt>Menos salidas de efectivo (${salidas.length})</dt><dd>${fmtMoneda(-e.salidas_registradas)}</dd></div>
         <div class="total"><dt>Debe haber en caja</dt><dd>${fmtMoneda(e.esperado)}</dd></div>
       </dl>

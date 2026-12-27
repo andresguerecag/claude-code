@@ -208,7 +208,7 @@ def test_menu_consolidado_con_queso_y_extras(cliente):
     menu = {m["clave"]: m for m in cliente.get("/api/v2/menu?vendibles=true", headers=MAESTRO).json()}
     assert menu["PAPCQ"]["variante_de"] == "PAPS" and menu["PAPS"]["variante_de"] is None
     extras = {m["nombre"]: m["precio"] for m in menu.values() if m["categoria"] == "Extras"}
-    assert extras == {"Tortillas extra": 15, "Frijoles extra": 15, "Medio aguacate": 15, "Salchicha": 15,
+    assert extras == {"Chorizo extra": 15, "Tortillas extra": 15, "Frijoles extra": 15, "Medio aguacate": 15, "Salchicha": 15,
                       "Champiñones": 15, "Nopales": 15, "Queso extra": 15, "Guacamole": 25}
     hoy = date.today().isoformat()
     v = cliente.post("/api/v2/ventas", headers=MAESTRO, json={
@@ -352,6 +352,7 @@ def test_efectivo_didi_y_cargo_de_envio(cliente):
         "fecha": hoy, "hora": "19:05", "sucursal": "García", "forma_pago": "Efectivo", "items": [{"clave": "TAB", "cantidad": 1}]})
     corte = cliente.get(f"/api/v2/corte?fecha={hoy}&sucursal=García", headers=MAESTRO).json()
     assert corte["efectivo"]["ventas_en_efectivo"] == 76 + 21     # las dos entran a la caja
+    assert (corte["efectivo"]["ventas_caja"], corte["efectivo"]["ventas_efectivo_didi"]) == (21, 76)
     # el envío no descuenta inventario ni sale como platillo sin receta
     from app import caja
     assert "ENVIO" not in {p.clave for p in caja.ventas_para_inventario(hoy, "García")}
@@ -431,3 +432,15 @@ def test_para_llevar_en_caja_y_siempre_en_apps(cliente):
     llevar = cliente.post("/api/v2/ventas", headers=MAESTRO, json={**base, "forma_pago": "Efectivo", "para_llevar": True}).json()
     uber = cliente.post("/api/v2/ventas", headers=MAESTRO, json={**base, "forma_pago": "Uber"}).json()
     assert (aqui["para_llevar"], llevar["para_llevar"], uber["para_llevar"]) == (False, True, True)
+
+
+def test_venta_atrasada_con_precio_solo_dueno(cliente):
+    base = {"fecha": "2026-02-07", "hora": "17:30", "sucursal": "García", "forma_pago": "DiDi",
+            "items": [{"clave": "PIRCHA", "cantidad": 2, "precio": 75, "extras": [{"clave": "EXTRAT", "precio": 15}, "EXTRACHOR"]}]}
+    menu = {m["clave"]: m for m in cliente.get("/api/v2/menu", headers=MAESTRO).json()}
+    v = cliente.post("/api/v2/ventas", headers=MAESTRO, json=base).json()
+    chor = menu["EXTRACHOR"]["precio_apps"]
+    assert [i["precio_unitario"] for i in v["items"]] == [75, 15, chor] and v["total"] == 2 * (75 + 15 + chor)
+    # la caja no puede poner precios: manda el menú
+    c = cliente.post("/api/v2/ventas", headers=auth("garcia1", "otra-clave"), json=base).json()
+    assert c["items"][0]["precio_unitario"] != 75
