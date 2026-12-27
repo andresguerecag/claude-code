@@ -316,12 +316,64 @@
   .logo-movil { display: none; }
   .v2-sucursal label { margin-bottom: 4px; }
   .v2-sucursal select { width: 220px; }
+  /* ventanita de opciones del platillo (caja) */
+  .pos-opciones { border: none; border-radius: 16px; padding: 0; width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 32px);
+    box-shadow: 0 20px 60px rgba(20,20,17,.3); background: var(--superficie, #fff); color: var(--texto); }
+  .pos-opciones::backdrop { background: rgba(20,20,17,.45); }
+  .pos-opciones form { display: flex; flex-direction: column; max-height: calc(100vh - 32px); }
+  .opc-cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 20px 8px; }
+  .opc-cab h3 { margin: 0; font-size: 18px; }
+  .opc-cuerpo { padding: 4px 20px 12px; overflow-y: auto; }
+  .pos-opciones fieldset { border: none; padding: 0; margin: 0 0 14px; }
+  .pos-opciones legend { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--texto-suave, #6b6b63); margin-bottom: 6px; }
+  .opc-item { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid var(--borde, #e5e2dc);
+    border-radius: 10px; margin-bottom: 6px; cursor: pointer; font-weight: 500; }
+  .opc-item:has(input:checked) { border-color: var(--marca); background: rgba(200,66,26,.06); }
+  .opc-item input { width: 20px; height: 20px; accent-color: var(--marca); margin: 0; }
+  .opc-precio { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--texto-suave, #6b6b63); }
+  .opc-cantidad { display: flex; justify-content: space-between; align-items: center; padding-top: 4px; font-weight: 500; }
+  .opc-pie { display: flex; gap: 10px; padding: 12px 20px 18px; border-top: 1px solid var(--borde, #e5e2dc); }
+  .opc-pie .btn-naranja { flex: 1; min-height: 46px; font-variant-numeric: tabular-nums; }
+  .pos-btn-opc { display: block; font-size: 11px; color: var(--texto-suave, #6b6b63); font-weight: 500; margin-top: 2px; }
+  .pos-linea-extras { display: block; font-size: 12px; color: var(--texto-suave, #6b6b63); font-weight: 400; }
+  .pos-desglose { font-size: 13px; padding: 8px 0 0; font-variant-numeric: tabular-nums; }
+  .pos-desglose > div { display: flex; justify-content: space-between; padding: 2px 0; }
+  .pos-extra-apps { color: var(--marca); }
+  /* compras */
+  .ajuste-apps { background: var(--superficie, #fff); border: 1px solid var(--borde, #e5e2dc); border-radius: 12px; padding: 14px 16px; margin: 12px 0; align-items: flex-end; }
+  .variante-de { display: block; font-size: 12px; color: var(--texto-suave, #6b6b63); margin-top: 4px; }
+  .variante-de select { font-size: 12px; padding: 2px 6px; min-height: 0; max-width: 200px; }
+  .compras-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 12px 0; }
+  .compras-tiles .tile { background: var(--superficie, #fff); border: 1px solid var(--borde, #e5e2dc); border-radius: 12px; padding: 14px 16px; }
+  .compras-tiles .tile span { display: block; font-size: 12px; color: var(--texto-suave, #6b6b63); }
+  .compras-tiles .tile b { font-size: 22px; font-variant-numeric: tabular-nums; }
+  .compras-desglose { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .compras-desglose > div { min-width: 0; }
+  #c2-resultado .compras-desglose .tabla-scroll table { min-width: 0; width: 100%; }
+  #c2-resultado td, #c2-resultado th { text-align: left; }
+  #c2-resultado td.num, #c2-resultado th.num { text-align: right; }
+  @media (max-width: 760px) { .compras-desglose { grid-template-columns: 1fr; } }
+  .barra-dato { position: relative; }
+  .barra-dato i { position: absolute; left: 0; bottom: 2px; height: 3px; background: var(--marca); opacity: .5; border-radius: 2px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .v2-sucursal select:disabled { opacity: 1; background: var(--superficie-2); color: var(--texto); font-weight: 600; cursor: default; appearance: none; -webkit-appearance: none; }
   .btn-ayuda {
     width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--borde-fuerte); background: var(--superficie);
     color: var(--texto); font-size: 1rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
   }
   .btn-ayuda:hover, .btn-ayuda[aria-expanded="true"] { border-color: var(--marca); color: var(--marca); }
+  .btn-campana { position: relative; margin-right: 8px; }
+  .btn-campana svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+  .campana-n { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--marca); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; font-variant-numeric: tabular-nums; }
+  .btn-salir { background: none; border: none; color: inherit; opacity: .7; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 4px 0; }
+  .btn-salir:hover { opacity: 1; }
+  .notif-tabla td, .notif-tabla th { text-align: center; }
+  .notif-tabla td:first-child, .notif-tabla th:first-child { text-align: left; }
+  .notif-tabla input { width: 20px; height: 20px; accent-color: var(--marca); }
+  .aviso { display: flex; gap: 12px; padding: 12px 14px; border: 1px solid var(--borde, #e5e2dc); border-radius: 12px; background: var(--superficie, #fff); margin-bottom: 8px; }
+  .aviso.nuevo { border-left: 4px solid var(--marca); }
+  .aviso.tipo-alerta { background: var(--ambar-suave, #fff6e5); }
+  .aviso b { display: block; } .aviso small { color: var(--texto-suave, #6b6b63); }
   .ayuda-envoltura { position: relative; }
   .menu-ayuda {
     position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; min-width: 230px; padding: 6px;
@@ -568,6 +620,8 @@
     <button data-panel="v2-caja">Caja</button>
     <button data-panel="v2-corte">Corte del día</button>
     <button data-panel="v2-inventario">Inventario del día</button>
+    <button data-panel="v2-compras">Compras</button>
+    <button data-panel="v2-notificaciones">Notificaciones</button>
   </nav>
   <p class="menu-grupo" data-roles="dueno">Administración</p>
   <nav class="sub-v2" aria-label="Administración" data-grupo="Administración" data-roles="dueno">
@@ -582,7 +636,7 @@
     <button data-panel="v2-usuarios">Usuarios</button>
     <button data-panel="v2-respaldo">Respaldo</button>
   </nav>
-  <div class="lateral-pie"><span class="yo" id="yo-nombre"></span></div>
+  <div class="lateral-pie"><span class="yo" id="yo-nombre"></span><button class="btn-salir" type="button" data-salir>Salir</button></div>
 </aside>
 <main class="contenido">
 <nav class="barra-inferior" aria-label="Navegación principal">
@@ -590,21 +644,25 @@
   <button data-panel="v2-caja"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v12H3zM3 11h18M7 15h3"/></svg><span>Caja</span></button>
   <button data-panel="v2-corte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><span>Corte</span></button>
   <button data-panel="v2-inventario"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10"/></svg><span>Inventario</span></button>
-  <button id="btn-mas" data-roles="dueno" aria-haspopup="dialog" aria-controls="hoja-mas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>Más</span></button>
+  <button id="btn-mas" aria-haspopup="dialog" aria-controls="hoja-mas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>Más</span></button>
 </nav>
 <div class="hoja-fondo" id="hoja-fondo" hidden></div>
 <div class="hoja-mas" id="hoja-mas" role="dialog" aria-modal="true" aria-label="Más opciones" hidden>
   <div class="hoja-asa" aria-hidden="true"></div>
-  <p class="menu-grupo">Administración</p>
-  <button data-panel="v2-menu">Menú y precios</button>
-  <button data-panel="v2-cuentas">Cuentas y Quicken</button>
-  <button data-panel="v2-liquidaciones">Liquidaciones</button>
-  <button data-panel="v2-pareto">80/20 de insumos</button>
-  <p class="menu-grupo">Sistema</p>
-  <button data-panel="v2-sucursales">Sucursales</button>
-  <button data-panel="v2-usuarios">Usuarios</button>
-  <button data-panel="v2-respaldo">Respaldo</button>
+  <p class="menu-grupo">Operación</p>
+  <button data-panel="v2-compras">Compras</button>
+  <button data-panel="v2-notificaciones">Notificaciones</button>
+  <p class="menu-grupo" data-roles="dueno">Administración</p>
+  <button data-panel="v2-menu" data-roles="dueno">Menú y precios</button>
+  <button data-panel="v2-cuentas" data-roles="dueno">Cuentas y Quicken</button>
+  <button data-panel="v2-liquidaciones" data-roles="dueno">Liquidaciones</button>
+  <button data-panel="v2-pareto" data-roles="dueno">80/20 de insumos</button>
+  <p class="menu-grupo" data-roles="dueno">Sistema</p>
+  <button data-panel="v2-sucursales" data-roles="dueno">Sucursales</button>
+  <button data-panel="v2-usuarios" data-roles="dueno">Usuarios</button>
+  <button data-panel="v2-respaldo" data-roles="dueno">Respaldo</button>
   <p class="hoja-yo" id="hoja-yo"></p>
+  <button class="btn-salir" type="button" data-salir>Salir</button>
 </div>
 
 <!-- ============ PLATAFORMA ============ -->
@@ -621,6 +679,7 @@
         <select id="v2-sucursal" aria-label="Sucursal"><option value="">Cargando…</option></select>
       </div>
       <div class="ayuda-envoltura">
+        <button class="btn-ayuda btn-campana" id="btn-campana" aria-label="Avisos" title="Avisos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg><span class="campana-n" id="campana-n" hidden></span></button>
         <button class="btn-ayuda" id="btn-ayuda" aria-label="Ayuda: recorrido guiado" aria-haspopup="menu" aria-expanded="false">?</button>
         <div class="menu-ayuda" id="menu-ayuda" role="menu" hidden>
           <button role="menuitem" data-tour="pantalla" id="ayuda-pantalla">Recorrido de esta pantalla</button>
@@ -661,6 +720,7 @@
       <aside class="pos-orden" id="pos-orden" aria-label="Orden">
         <div class="pos-orden-cab"><h3>Orden</h3><button class="btn-cerrar" id="pos-cerrar" aria-label="Cerrar la orden">×</button></div>
         <div id="pos-lineas"><p class="subtitulo">Toca un platillo para agregarlo.</p></div>
+        <div class="pos-desglose" id="pos-desglose" hidden></div>
         <div class="pos-total"><span>Total</span><b id="pos-total">$0.00</b></div>
         <div class="pos-formas" id="pos-formas"></div>
         <div class="aviso-apps" id="pos-aviso-apps" role="status" hidden></div>
@@ -684,12 +744,58 @@
         <div id="pos-pendientes"></div>
       </aside>
     </div>
+    <dialog class="pos-opciones" id="pos-opciones" aria-labelledby="opc-titulo">
+      <form method="dialog" id="opc-form">
+        <div class="opc-cab"><h3 id="opc-titulo"></h3><button type="button" class="btn-cerrar" id="opc-cerrar" aria-label="Cerrar">×</button></div>
+        <div class="opc-cuerpo">
+          <fieldset id="opc-variante" hidden><legend>Opciones</legend><div id="opc-variante-lista"></div></fieldset>
+          <fieldset id="opc-extras" hidden><legend>Extras</legend><div id="opc-extras-lista"></div></fieldset>
+          <div class="opc-cantidad"><span>Cantidad</span>
+            <span class="pos-cant"><button type="button" id="opc-menos" aria-label="Uno menos">−</button><b id="opc-n">1</b><button type="button" id="opc-mas" aria-label="Uno más">+</button></span>
+          </div>
+        </div>
+        <div class="opc-pie"><button type="button" class="btn-fantasma" id="opc-cancelar">Cancelar</button><button type="submit" class="btn-naranja" id="opc-agregar">Agregar</button></div>
+      </form>
+    </dialog>
     <button class="pos-barra" id="pos-barra" hidden aria-controls="pos-orden">
       <span>Ver orden <span class="pos-barra-n" id="pos-barra-n"></span></span><b id="pos-barra-total">$0.00</b>
     </button>
     <h3>Ventas de hoy</h3>
     <div class="tabla-scroll"><table><thead><tr><th>Folio</th><th>Hora</th><th>Platillos</th><th>Forma de pago</th><th>Total</th><th></th></tr></thead>
     <tbody id="pos-ventas"></tbody></table></div>
+  </div>
+
+  <!-- ---- Compras ---- -->
+  <div class="panel-v2" id="v2-compras" hidden>
+    <p class="subtitulo">Registra lo que se compra para la sucursal y revisa el desglose de lo gastado. Solo el dueño puede corregir o borrar una compra. <button class="enlace" id="ir-asesor" data-roles="dueno" type="button">Asesor de compras y comparar precios →</button></p>
+    <h3>Registrar compra</h3>
+    <form class="filtros" id="compra2-form">
+      <div><label for="c2-fecha">Fecha</label><input type="date" id="c2-fecha" required></div>
+      <div class="crece"><label for="c2-ingrediente">Qué se compró</label><input type="text" id="c2-ingrediente" list="c2-ingredientes" placeholder="Ej. Tortillas" required style="width:100%"><datalist id="c2-ingredientes"></datalist></div>
+      <div><label for="c2-proveedor">Dónde</label><input type="text" id="c2-proveedor" list="c2-proveedores" placeholder="Ej. Sam's" required><datalist id="c2-proveedores"></datalist></div>
+      <div><label for="c2-cantidad">Cantidad</label><input type="number" id="c2-cantidad" min="0" step="any" inputmode="decimal" style="width:90px"></div>
+      <div><label for="c2-unidad">Unidad</label><input type="text" id="c2-unidad" placeholder="kg, pza…" style="width:80px"></div>
+      <div><label for="c2-precio">Total pagado</label><input type="number" id="c2-precio" min="0" step="0.01" inputmode="decimal" required style="width:110px"></div>
+      <div class="crece"><label for="c2-notas">Notas</label><input type="text" id="c2-notas" style="width:100%"></div>
+      <button class="btn-naranja" type="submit">Registrar</button>
+    </form>
+    <p class="subtitulo" id="c2-mensaje" role="status"></p>
+    <h3>Compras y desglose</h3>
+    <div class="filtros">
+      <div><label for="c2-desde">Desde</label><input type="date" id="c2-desde"></div>
+      <div><label for="c2-hasta">Hasta</label><input type="date" id="c2-hasta"></div>
+      <div><label for="c2-buscar">Buscar</label><input type="search" id="c2-buscar" placeholder="Ingrediente o proveedor"></div>
+      <label class="pos-check" data-roles="dueno" style="margin:0;align-self:flex-end"><input type="checkbox" id="c2-todas"> Todas las sucursales</label>
+    </div>
+    <div id="c2-resultado"></div>
+  </div>
+
+  <!-- ---- Notificaciones ---- -->
+  <div class="panel-v2" id="v2-notificaciones" hidden>
+    <p class="subtitulo">Elige qué avisos quieres recibir y de qué sucursales. Cada quien escoge los suyos; si no marcas nada, no te llega nada.</p>
+    <div id="notif-prefs"></div>
+    <h3>Avisos recientes</h3>
+    <div id="notif-lista"></div>
   </div>
 
   <!-- ---- Corte del dia ---- -->
@@ -724,7 +830,7 @@
 
   <!-- ---- Menu y precios ---- -->
   <div class="panel-v2" id="v2-menu" hidden>
-    <p class="subtitulo">Todo el menú en un solo lugar: nombre, precio y lo que lleva cada platillo. "Precio apps" es lo que se cobra en Uber, DiDi y Rappi (vacío = el mismo del local). Carne, pastor y queso van en <b>gramos</b>; tortillas, teleras y refrescos en <b>piezas</b>. Deja vacío lo que el platillo no lleva. Cambia lo que necesites y presiona <b>Guardar cambios</b>.</p>
+    <p class="subtitulo">Todo el menú en un solo lugar: nombre, precio y lo que lleva cada platillo. "Precio apps" es lo que se cobra en Uber, DiDi y Rappi (vacío = el precio del local más el extra de plataforma de abajo). Las opciones «con queso» y los Extras aparecen como casillas dentro de cada platillo en la caja. Carne, pastor y queso van en <b>gramos</b>; tortillas, teleras y refrescos en <b>piezas</b>. Deja vacío lo que el platillo no lleva. Cambia lo que necesites y presiona <b>Guardar cambios</b>.</p>
     <div class="barra-menu">
       <input type="text" id="menu-buscar" placeholder="Buscar platillo…" aria-label="Buscar platillo">
       <label class="pos-check" style="margin:0"><input type="checkbox" id="menu-con-pendientes"> Solo con pendientes</label>
@@ -734,6 +840,12 @@
     </div>
     <p class="subtitulo" id="menu-mensaje" style="margin:6px 0 0"></p>
     <div id="menu-pendientes"></div>
+    <form class="filtros ajuste-apps" id="apps-form">
+      <div class="crece"><b>Extra de plataforma</b><p class="subtitulo" style="margin:2px 0 0">En Uber, DiDi y Rappi cada platillo cobra su <b>Precio apps</b>. Los que no lo tienen cobran el precio del local más este porcentaje (redondeado al peso). Vacío = mismo precio.</p></div>
+      <div><label for="apps-pct">% sobre el precio del local</label><input type="number" id="apps-pct" min="0" max="100" step="0.5" inputmode="decimal" placeholder="Ej. 30" style="width:120px"></div>
+      <button class="btn-fantasma" type="submit">Guardar %</button>
+      <span class="subtitulo" id="apps-mensaje" role="status" style="margin:0"></span>
+    </form>
     <div id="menu-editor"></div>
     <h3>Agregar platillo</h3>
     <div class="filtros">
@@ -1205,6 +1317,7 @@ async function pedirJSON(url, opciones) {
   if (!resp.ok) {
     // 503 = la base de datos no contesta: para la caja equivale a estar sin conexión
     if (resp.status === 503) throw new TypeError(data.detail || 'Servicio no disponible');
+    if (resp.status === 401 && !String(url).startsWith('/api/login')) { location.replace('/login'); }
     throw new Error(data.detail || `Error ${resp.status}`);
   }
   return data;
@@ -1217,6 +1330,7 @@ const CARGAR_PANEL = {
   'v2-menu': cargarMenuAdmin, 'v2-pareto': cargarPareto, 'v2-respaldo': pintarRespaldo,
   'v2-usuarios': cargarUsuarios, 'v2-resumen': cargarResumen, 'v2-inventario': cargarInventarioDia,
   'v2-liquidaciones': cargarLiquidaciones, 'v2-sucursales': cargarSucursalesAdmin,
+  'v2-compras': cargarCompras2, 'v2-notificaciones': cargarNotificaciones,
 };
 function panelPermitido(id) {
   const b = document.querySelector(`.lateral [data-panel="${id}"]`);
@@ -1322,16 +1436,79 @@ async function cargarCaja() {
   pintarChips(); pintarPlatillos(); pintarFormas(); pintarOrden(); cargarVentasHoy();
 }
 
-// En pedidos de Uber, DiDi o Rappi se cobra el precio de las apps (si el
-// platillo lo tiene capturado); en el local, el precio de la carta.
+// En pedidos de Uber, DiDi o Rappi se cobra el precio de las apps: el
+// "precio apps" del platillo o, si no tiene, el del local más el % de
+// plataforma (lo calcula el servidor en precio_apps). En el local, el precio
+// de la carta.
 const PLATAFORMAS_APPS = ['Uber', 'DiDi', 'Rappi'];
 function precioDe(m, forma = posForma) {
-  return PLATAFORMAS_APPS.includes(forma) && m.precio_plataforma ? m.precio_plataforma : m.precio;
+  if (!PLATAFORMAS_APPS.includes(forma)) return m.precio;
+  return m.precio_apps || m.precio_plataforma || m.precio;
 }
+
+// Menú consolidado: la versión "con queso" y los extras se eligen dentro
+// del platillo, no son botones aparte.
+const CATEGORIA_EXTRAS = 'Extras', SIN_EXTRAS = ['Bebidas', 'Extras'];
+const platillo = clave => posMenu.find(x => x.clave === clave);
+const conQuesoDe = m => posMenu.find(x => x.variante_de === m.clave);
+const extrasPara = m => SIN_EXTRAS.includes(m.categoria) ? [] : posMenu.filter(x => x.categoria === CATEGORIA_EXTRAS);
+const esBotonCaja = m => m.categoria !== CATEGORIA_EXTRAS && !(m.variante_de && platillo(m.variante_de));
+// Cada línea de la orden: platillo + extras + cantidad.
+function claveLinea(clave, extras) { return clave + '|' + [...extras].sort().join(','); }
+function agregarLinea(clave, extras = [], cant = 1) {
+  const k = claveLinea(clave, extras);
+  const actual = posOrden.get(k);
+  posOrden.set(k, { clave, extras: [...extras].sort(), cant: (actual ? actual.cant : 0) + cant });
+  pintarOrden();
+}
+function precioLinea(l, forma = posForma) {
+  const m = platillo(l.clave);
+  if (!m) return 0;
+  return (precioDe(m, forma) + l.extras.reduce((a, e) => a + (platillo(e) ? precioDe(platillo(e), forma) : 0), 0)) * l.cant;
+}
+
+// --- ventanita de opciones del platillo ---
+let opcBase = null, opcN = 1;
+const dlgOpc = document.getElementById('pos-opciones');
+function abrirOpciones(m) {
+  opcBase = m; opcN = 1;
+  document.getElementById('opc-titulo').textContent = m.nombre;
+  const cq = conQuesoDe(m), extras = extrasPara(m);
+  const dif = x => { const d = precioDe(x) - precioDe(m); return d ? ` <span class="opc-precio">+${fmtMoneda(d)}</span>` : ''; };
+  document.getElementById('opc-variante').hidden = !cq;
+  document.getElementById('opc-variante-lista').innerHTML = cq
+    ? `<label class="opc-item"><input type="checkbox" id="opc-cq" value="${esc(cq.clave)}"> Con queso${dif(cq)}</label>` : '';
+  document.getElementById('opc-extras').hidden = !extras.length;
+  document.getElementById('opc-extras-lista').innerHTML = extras.map(x =>
+    `<label class="opc-item"><input type="checkbox" class="opc-extra" value="${esc(x.clave)}"> ${esc(x.nombre)} <span class="opc-precio">+${fmtMoneda(precioDe(x))}</span></label>`).join('');
+  dlgOpc.querySelectorAll('input').forEach(i => i.addEventListener('change', pintarOpciones));
+  pintarOpciones();
+  dlgOpc.showModal();
+}
+function lineaDeOpciones() {
+  const cq = document.getElementById('opc-cq');
+  const clave = cq && cq.checked ? cq.value : opcBase.clave;
+  const extras = [...dlgOpc.querySelectorAll('.opc-extra:checked')].map(i => i.value);
+  return { clave, extras, cant: opcN };
+}
+function pintarOpciones() {
+  document.getElementById('opc-n').textContent = opcN;
+  document.getElementById('opc-agregar').textContent = `Agregar · ${fmtMoneda(precioLinea(lineaDeOpciones()))}`;
+}
+document.getElementById('opc-menos').addEventListener('click', () => { opcN = Math.max(1, opcN - 1); pintarOpciones(); });
+document.getElementById('opc-mas').addEventListener('click', () => { opcN += 1; pintarOpciones(); });
+for (const id of ['opc-cerrar', 'opc-cancelar']) document.getElementById(id).addEventListener('click', () => dlgOpc.close());
+dlgOpc.addEventListener('click', e => { if (e.target === dlgOpc) dlgOpc.close(); });
+document.getElementById('opc-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const l = lineaDeOpciones();
+  agregarLinea(l.clave, l.extras, l.cant);
+  dlgOpc.close();
+});
 
 let posCategoria = 'Todos';
 function pintarChips() {
-  const cats = ['Todos', ...new Set(posMenu.map(m => m.categoria || 'Otros'))];
+  const cats = ['Todos', ...new Set(posMenu.filter(esBotonCaja).map(m => m.categoria || 'Otros'))];
   if (!cats.includes(posCategoria)) posCategoria = 'Todos';
   const box = document.getElementById('pos-chips');
   box.innerHTML = posMenu.length ? cats.map(c => `<button class="chip ${c === posCategoria ? 'activo' : ''}" aria-pressed="${c === posCategoria}">${esc(c)}</button>`).join('') : '';
@@ -1350,17 +1527,18 @@ function pintarPlatillos() {
   const q = document.getElementById('pos-buscar').value.trim().toLowerCase();
   const grupos = {};
   for (const m of posMenu) {
+    if (!esBotonCaja(m)) continue;
     if (q && !m.nombre.toLowerCase().includes(q) && !m.clave.toLowerCase().includes(q)) continue;
     if (!q && posCategoria !== 'Todos' && (m.categoria || 'Otros') !== posCategoria) continue;
     (grupos[m.categoria || 'Otros'] ||= []).push(m);
   }
   box.innerHTML = Object.entries(grupos).map(([cat, ms]) => `
     <div class="pos-categoria">${esc(cat)}</div>
-    <div class="pos-grid">${ms.map(m => `<button class="pos-btn" data-clave="${esc(m.clave)}"><span>${esc(m.nombre)}</span><b>${fmtMoneda(precioDe(m))}</b></button>`).join('')}</div>`).join('')
+    <div class="pos-grid">${ms.map(m => `<button class="pos-btn" data-clave="${esc(m.clave)}"><span>${esc(m.nombre)}</span><b>${fmtMoneda(precioDe(m))}</b>${conQuesoDe(m) || extrasPara(m).length ? '<small class="pos-btn-opc">+ opciones</small>' : ''}</button>`).join('')}</div>`).join('')
     || '<p class="subtitulo">Sin resultados.</p>';
   box.querySelectorAll('.pos-btn').forEach(b => b.addEventListener('click', () => {
-    posOrden.set(b.dataset.clave, (posOrden.get(b.dataset.clave) || 0) + 1);
-    pintarOrden();
+    const m = platillo(b.dataset.clave);
+    if (conQuesoDe(m) || extrasPara(m).length) abrirOpciones(m); else agregarLinea(m.clave);
   }));
 }
 document.getElementById('pos-buscar').addEventListener('input', pintarPlatillos);
@@ -1375,38 +1553,43 @@ function pintarFormas() {
   document.getElementById('pos-efectivo').hidden = posForma !== 'Efectivo';
 }
 
-function totalOrden() {
+function totalOrden(forma = posForma) {
   let total = 0;
-  for (const [clave, cant] of posOrden) {
-    const m = posMenu.find(x => x.clave === clave);
-    if (m) total += precioDe(m) * cant;
-  }
+  for (const l of posOrden.values()) total += precioLinea(l, forma);
   return Math.round(total * 100) / 100;
 }
 
 function pintarOrden() {
   const box = document.getElementById('pos-lineas');
-  for (const clave of [...posOrden.keys()]) if (!posMenu.some(m => m.clave === clave)) posOrden.delete(clave);
+  for (const [k, l] of [...posOrden]) if (!platillo(l.clave) || l.extras.some(e => !platillo(e))) posOrden.delete(k);
   if (!posOrden.size) {
     box.innerHTML = '<p class="subtitulo">Toca un platillo para agregarlo.</p>';
   } else {
-    box.innerHTML = [...posOrden].map(([clave, cant]) => {
-      const m = posMenu.find(x => x.clave === clave);
+    box.innerHTML = [...posOrden].map(([k, l]) => {
+      const m = platillo(l.clave);
+      const extras = l.extras.map(e => platillo(e).nombre);
       return `<div class="pos-linea">
-        <span>${esc(m.nombre)}</span>
-        <span class="pos-cant"><button data-accion="menos" data-clave="${esc(clave)}" aria-label="Quitar uno">−</button><b>${cant}</b><button data-accion="mas" data-clave="${esc(clave)}" aria-label="Agregar uno">+</button></span>
-        <span>${fmtMoneda(precioDe(m) * cant)}</span>
+        <span>${esc(m.nombre)}${extras.length ? `<small class="pos-linea-extras">+ ${extras.map(esc).join(', + ')}</small>` : ''}</span>
+        <span class="pos-cant"><button data-accion="menos" data-k="${esc(k)}" aria-label="Quitar uno">−</button><b>${l.cant}</b><button data-accion="mas" data-k="${esc(k)}" aria-label="Agregar uno">+</button></span>
+        <span>${fmtMoneda(precioLinea(l))}</span>
       </div>`;
     }).join('');
     box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-      const actual = posOrden.get(b.dataset.clave) || 0;
-      const nuevo = b.dataset.accion === 'mas' ? actual + 1 : actual - 1;
-      if (nuevo <= 0) posOrden.delete(b.dataset.clave); else posOrden.set(b.dataset.clave, nuevo);
+      const l = posOrden.get(b.dataset.k);
+      if (!l) return;
+      l.cant += b.dataset.accion === 'mas' ? 1 : -1;
+      if (l.cant <= 0) posOrden.delete(b.dataset.k);
       pintarOrden();
     }));
   }
   const total = totalOrden();
   document.getElementById('pos-total').textContent = fmtMoneda(total);
+  // En apps: cuánto es del precio del local y cuánto el extra de plataforma.
+  const desglose = document.getElementById('pos-desglose');
+  const local = totalOrden('Efectivo'), extraApps = Math.round((total - local) * 100) / 100;
+  desglose.hidden = !(PLATAFORMAS_APPS.includes(posForma) && posOrden.size);
+  if (!desglose.hidden) desglose.innerHTML = `<div><span>Precio del local</span><span>${fmtMoneda(local)}</span></div>
+    <div class="pos-extra-apps"><span>Extra plataforma (${esc(posForma)})</span><b>${extraApps >= 0 ? '+' : '−'}${fmtMoneda(Math.abs(extraApps))}</b></div>`;
   const recibido = parseFloat(document.getElementById('pos-recibido').value);
   const cambio = document.getElementById('pos-cambio');
   if (posForma === 'Efectivo' && !isNaN(recibido)) {
@@ -1416,13 +1599,13 @@ function pintarOrden() {
     cambio.textContent = '';
   }
   const efectivoCorto = posForma === 'Efectivo' && !isNaN(recibido) && recibido < total;
-  const piezas = [...posOrden.values()].reduce((a, n) => a + n, 0);
+  const piezas = [...posOrden.values()].reduce((a, l) => a + l.cant, 0);
   document.getElementById('pos-barra').hidden = !posOrden.size;
   document.getElementById('pos-barra-total').textContent = fmtMoneda(total);
   document.getElementById('pos-barra-n').textContent = piezas ? `· ${piezas} ${piezas === 1 ? 'platillo' : 'platillos'}${PLATAFORMAS_APPS.includes(posForma) ? ' · ' + posForma : ''}` : '';
   const aviso = document.getElementById('pos-aviso-apps');
   aviso.hidden = !PLATAFORMAS_APPS.includes(posForma);
-  if (!aviso.hidden) aviso.innerHTML = `Pedido de <b>${esc(posForma)}</b>: se cobra el <b>Precio apps</b> de cada platillo.`;
+  if (!aviso.hidden) aviso.innerHTML = `Pedido de <b>${esc(posForma)}</b>: ya incluye el <b>extra de plataforma</b> de cada platillo.`;
   const boton = document.getElementById('pos-cobrar');
   boton.disabled = !posOrden.size || !posForma || !sucursalV2() || efectivoCorto;
   boton.textContent = !sucursalV2() ? 'Escribe la sucursal arriba' : !posForma && posOrden.size ? 'Elige la forma de pago' : `Cobrar ${posOrden.size ? fmtMoneda(total) : ''}`;
@@ -1490,11 +1673,11 @@ function ventaLocal(payload) {
   // Lo que se imprime en el ticket de una venta cobrada sin internet.
   let menuGuardado = [];
   try { menuGuardado = JSON.parse(leerLocal('caja-menu') || '[]'); } catch {}
-  const items = payload.items.map(i => {
-    const m = posMenu.find(x => x.clave === i.clave) || menuGuardado.find(x => x.clave === i.clave) || { nombre: i.clave, precio: 0 };
-    const precio = precioDe(m, payload.forma_pago);
-    return { clave: i.clave, nombre: m.nombre, cantidad: i.cantidad, precio_unitario: precio, importe: precio * i.cantidad };
-  });
+  const buscar = c => posMenu.find(x => x.clave === c) || menuGuardado.find(x => x.clave === c) || { nombre: c, precio: 0 };
+  const items = payload.items.flatMap(i => [i.clave, ...(i.extras || [])].map((c, n) => {
+    const m = buscar(c), precio = precioDe(m, payload.forma_pago);
+    return { clave: c, nombre: (n ? '+ ' : '') + m.nombre, cantidad: i.cantidad, precio_unitario: precio, importe: precio * i.cantidad, es_extra: n > 0 };
+  }));
   const total = Math.round(items.reduce((a, i) => a + i.importe, 0) * 100) / 100;
   const recibido = payload.recibido != null ? Number(payload.recibido) : null;
   return { folio: 'SC-' + payload.id_local.slice(-4).toUpperCase(), fecha: payload.fecha, hora: payload.hora, sucursal: payload.sucursal,
@@ -1509,7 +1692,7 @@ document.getElementById('pos-cobrar').addEventListener('click', async () => {
   const payload = {
     id_local: nuevoIdLocal(),
     fecha: hoyLocal(), hora: ahora.toTimeString().slice(0, 5), sucursal: sucursalV2(), forma_pago: posForma,
-    items: [...posOrden].map(([clave, cantidad]) => ({ clave, cantidad })),
+    items: [...posOrden.values()].map(l => ({ clave: l.clave, cantidad: l.cant, extras: l.extras })),
     recibido: posForma === 'Efectivo' && recibido !== '' ? recibido : null,
   };
   const limpiarOrden = () => {
@@ -1539,6 +1722,16 @@ document.getElementById('pos-cobrar').addEventListener('click', async () => {
 });
 
 let ventasHoy = [];
+// "2× Parrillada personal (+ Aguacate), 1× Refresco"
+function textoItems(items) {
+  const partes = [];
+  for (const i of items) {
+    if (i.es_extra && partes.length) partes[partes.length - 1].extras.push(i.nombre.replace(/^\+ /, ''));
+    else partes.push({ t: `${i.cantidad}× ${i.nombre}`, extras: [] });
+  }
+  return partes.map(p => esc(p.t) + (p.extras.length ? ` <small>(+ ${p.extras.map(esc).join(', + ')})</small>` : '')).join(', ');
+}
+
 async function cargarVentasHoy() {
   const tbody = document.getElementById('pos-ventas');
   pintarPendientes();
@@ -1553,12 +1746,12 @@ async function cargarVentasHoy() {
   const puedeCancelar = true;
   tbody.innerHTML = pendientes.map(v => `
     <tr><td>${esc(v.folio)}</td><td>${esc(v.hora)}</td>
-      <td>${v.items.map(i => `${i.cantidad}× ${esc(i.nombre)}`).join(', ')}</td>
+      <td>${textoItems(v.items)}</td>
       <td>${esc(v.forma_pago)} <span class="pill" style="background:var(--ambar-suave);color:var(--ambar)">sin subir</span></td>
       <td>${fmtMoneda(v.total)}</td><td></td></tr>`).join('') + ventasHoy.map(v => `
     <tr class="${v.estado === 'cancelada' ? 'fila-guardada' : ''}">
       <td>${v.folio}</td><td>${esc(v.hora)}</td>
-      <td>${v.items.map(i => `${i.cantidad}× ${esc(i.nombre)}`).join(', ')}</td>
+      <td>${textoItems(v.items)}</td>
       <td>${esc(v.forma_pago)}${v.estado === 'cancelada' ? ' (cancelada)' : ''}</td>
       <td>${fmtMoneda(v.total)}</td>
       <td>${v.estado === 'pagada' ? `<button class="btn-fantasma btn-chico" data-id="${v.id}" data-accion="ticket">Ticket</button>
@@ -1987,6 +2180,11 @@ async function cargarMenuAdmin() {
   menuCategorias = categorias;
   document.getElementById('nuevo-categoria').innerHTML = categorias.map(c => `<option>${esc(c)}</option>`).join('');
 
+  try { const a = await pedirJSON('/api/v2/ajustes-plataforma'); document.getElementById('apps-pct').value = a.pct_plataforma ?? ''; } catch {}
+  const bases = menu.filter(m => !m.variante_de && !['Bebidas', 'Extras'].includes(m.categoria));
+  const nombreDe = clave => (menu.find(x => x.clave === clave) || {}).nombre || clave;
+  const opcionesBase = m => `<option value="">—</option>` + bases.filter(b => b.clave !== m.clave && b.categoria === m.categoria)
+    .map(b => `<option value="${esc(b.clave)}" ${b.clave === m.variante_de ? 'selected' : ''}>${esc(b.nombre)}</option>`).join('');
   const vendibles = menu.filter(m => m.activo && m.precio > 0).length;
   pintarPendientesMenu(menu);
   document.getElementById('menu-resumen').innerHTML = `<b>${vendibles} de ${menu.length}</b> platillos aparecen en la caja (en venta y con precio).`;
@@ -2024,6 +2222,8 @@ async function cargarMenuAdmin() {
           <div class="platillo-meta"><span class="clave-chip" title="Clave (la misma de Wansoft)">${esc(m.clave)}</span>
             ${masBaratoEnApps(m) ? '<span class="pill" style="background:var(--ambar-suave);color:var(--ambar)" title="En las apps debería costar más que en el local, por las comisiones">más barato en apps</span>' : ''}
             <select data-campo="categoria" aria-label="Categoría">${opcionesCat(m.categoria)}</select></div>
+          ${['Bebidas', 'Extras'].includes(m.categoria) || menu.some(x => x.variante_de === m.clave) ? '' : `<label class="variante-de">Es la opción «con queso» de <select data-campo="variante_de" aria-label="${esc(m.nombre)}: es la opción con queso de">${opcionesBase(m)}</select></label>`}
+          ${menu.some(x => x.variante_de === m.clave) ? `<span class="variante-de">En la caja: casilla «Con queso» → ${esc(menu.filter(x => x.variante_de === m.clave).map(x => x.nombre).join(', '))}</span>` : ''}
           <button type="button" class="btn-ver-receta" aria-expanded="false">Ver receta</button>
         </td>
         <td data-label="Precio"><input type="number" min="0" step="0.5" inputmode="decimal" data-campo="precio" value="${m.precio ?? ''}" placeholder="—" aria-label="${esc(m.nombre)}: precio"></td>
@@ -2120,6 +2320,7 @@ document.getElementById('menu-guardar').addEventListener('click', async () => {
       await postJSON('/api/v2/menu/completo', {
         clave: tr.dataset.clave, nombre: campo('nombre').value, categoria: campo('categoria').value,
         precio: campo('precio').value, precio_plataforma: campo('precio_plataforma').value, activo: campo('activo').checked, insumos,
+        ...(campo('variante_de') ? { variante_de: campo('variante_de').value } : {}),
       });
     } catch (err) { errores.push(`${campo('nombre').value}: ${err.message}`); }
   }
@@ -2129,6 +2330,14 @@ document.getElementById('menu-guardar').addEventListener('click', async () => {
   cargarMenuAdmin();
 });
 
+document.getElementById('apps-form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const mensaje = document.getElementById('apps-mensaje');
+  try {
+    const a = await postJSON('/api/v2/ajustes-plataforma', { pct_plataforma: document.getElementById('apps-pct').value });
+    mensaje.innerHTML = `<span class="dif-ok">✓ ${a.pct_plataforma ? `+${a.pct_plataforma}% en apps` : 'Sin extra general'}</span>`;
+  } catch (err) { mensaje.innerHTML = `<span class="dif-mal">${esc(err.message)}</span>`; }
+});
 document.getElementById('menu-buscar').addEventListener('input', () => {
   if (filasMenuModificadas().length && !confirm('Tienes cambios sin guardar. ¿Descartarlos?')) return;
   cargarMenuAdmin();
@@ -2160,7 +2369,7 @@ document.getElementById('nuevo-guardar').addEventListener('click', async () => {
   } catch (err) { mensaje.innerHTML = `<span class="dif-mal">${esc(err.message)}</span>`; }
 });
 
-document.getElementById('ir-compras').addEventListener('click', () => { mostrarVista('vista-compras'); cargarVistaCompras(); });
+document.getElementById('ir-compras').addEventListener('click', () => mostrarPanelV2('v2-compras'));
 document.getElementById('volver-pareto').addEventListener('click', () => mostrarPanelV2('v2-pareto'));
 
 // --- V2: respaldo diario en la computadora ---
@@ -3570,6 +3779,150 @@ async function cargarUsuarios() {
     } catch (err) { mensaje.innerHTML = `<span class="dif-mal">${esc(err.message)}</span>`; }
   })));
 }
+// --- avisos (notificaciones) ---
+let avisosSinLeer = 0, avisosVistos = null;
+async function revisarAvisos() {
+  let d;
+  try { d = await pedirJSON('/api/v2/notificaciones'); } catch { return null; }
+  avisosSinLeer = d.sin_leer;
+  const n = document.getElementById('campana-n');
+  n.hidden = !d.sin_leer; n.textContent = d.sin_leer > 9 ? '9+' : d.sin_leer;
+  // Con la plataforma abierta, aviso del navegador para lo nuevo.
+  const nuevos = d.avisos.filter(a => a.nuevo);
+  if (avisosVistos && window.Notification && Notification.permission === 'granted') {
+    for (const a of nuevos) if (!avisosVistos.has(a.id)) new Notification(a.titulo, { body: a.detalle, icon: '/static/logo.jpg', tag: 'aviso-' + a.id });
+  }
+  avisosVistos = new Set(d.avisos.map(a => a.id));
+  return d;
+}
+setInterval(() => { if (document.visibilityState === 'visible' || (window.Notification && Notification.permission === 'granted')) revisarAvisos(); }, 60000);
+document.getElementById('btn-campana').addEventListener('click', () => mostrarPanelV2('v2-notificaciones'));
+
+async function cargarNotificaciones() {
+  const box = document.getElementById('notif-prefs'), lista = document.getElementById('notif-lista');
+  const d = await revisarAvisos();
+  if (!d) { box.innerHTML = '<div class="advertencia">No se pudieron cargar los avisos.</div>'; return; }
+  const elegido = (t, s) => d.preferencias.some(p => p.tipo === t && p.sucursal === s);
+  box.innerHTML = `<div class="tabla-scroll"><table class="notif-tabla"><thead><tr><th>Avisarme de…</th>${d.sucursales.map(s => `<th>${esc(s)}</th>`).join('')}</tr></thead><tbody>
+    ${Object.entries(d.tipos).map(([t, nombre]) => `<tr><td>${esc(nombre)}</td>${d.sucursales.map(s =>
+      `<td><input type="checkbox" data-tipo="${esc(t)}" data-suc="${esc(s)}" ${elegido(t, s) ? 'checked' : ''} aria-label="${esc(nombre)} de ${esc(s)}"></td>`).join('')}</tr>`).join('')}
+    </tbody></table></div>
+    <p class="subtitulo" style="margin-top:6px">Corte de caja: cuando se guarda el efectivo contado. Corte de inventario: cuando se guarda el conteo del día. Alertas: faltante o sobrante de efectivo y merma fuera de tolerancia.</p>
+    <div class="filtros" style="align-items:center"><button class="btn-naranja" id="notif-guardar">Guardar mis avisos</button>
+      ${window.Notification && Notification.permission !== 'granted' ? '<button class="btn-fantasma" id="notif-permiso">Avisarme también en esta computadora/celular</button>' : ''}
+      <span class="subtitulo" id="notif-mensaje" role="status" style="margin:0"></span></div>`;
+  document.getElementById('notif-guardar').addEventListener('click', async () => {
+    const preferencias = [...box.querySelectorAll('input[data-tipo]:checked')].map(i => ({ tipo: i.dataset.tipo, sucursal: i.dataset.suc }));
+    try { await postJSON('/api/v2/notificaciones/preferencias', { preferencias }); document.getElementById('notif-mensaje').innerHTML = '<span class="dif-ok">✓ Guardado</span>'; cargarNotificaciones(); }
+    catch (err) { document.getElementById('notif-mensaje').innerHTML = `<span class="dif-mal">${esc(err.message)}</span>`; }
+  });
+  const permiso = document.getElementById('notif-permiso');
+  if (permiso) permiso.addEventListener('click', async () => { await Notification.requestPermission(); cargarNotificaciones(); });
+  lista.innerHTML = d.avisos.map(a => `<div class="aviso ${a.nuevo ? 'nuevo' : ''} tipo-${esc(a.tipo)}"><div>
+      <b>${esc(a.titulo)}</b>${esc(a.detalle)}<br><small>${esc(a.tipo_nombre)} · ${esc(a.creado_en)}</small></div></div>`).join('')
+    || `<p class="subtitulo">${d.preferencias.length ? 'Todavía no hay avisos.' : 'No has elegido ningún aviso. Marca arriba los que quieras.'}</p>`;
+  if (d.sin_leer) { postJSON('/api/v2/notificaciones/leidas', {}).then(() => { document.getElementById('campana-n').hidden = true; }).catch(() => {}); }
+}
+
+document.querySelectorAll('[data-salir]').forEach(b => b.addEventListener('click', async () => {
+  if (ventasPendientes().length && !confirm('Hay ventas sin subir en esta computadora. Se quedan guardadas y se suben al volver a entrar. ¿Salir?')) return;
+  try { await postJSON('/api/logout', {}); } catch {}
+  location.replace('/login');
+}));
+
+// --- compras (Operación) ---
+let compras2 = [];
+function primeroDeMes() { return hoyLocal().slice(0, 8) + '01'; }
+async function cargarCompras2() {
+  for (const [id, v] of [['c2-fecha', hoyLocal()], ['c2-desde', primeroDeMes()], ['c2-hasta', hoyLocal()]]) {
+    const el = document.getElementById(id); if (!el.value) el.value = v;
+  }
+  const box = document.getElementById('c2-resultado');
+  const p = new URLSearchParams({ desde: document.getElementById('c2-desde').value, hasta: document.getElementById('c2-hasta').value });
+  const todas = yo.rol === 'dueno' && document.getElementById('c2-todas').checked;
+  if (!todas && sucursalV2()) p.set('sucursal', sucursalV2());
+  let datos;
+  try { datos = await pedirJSON('/api/v2/compras?' + p); } catch (err) { box.innerHTML = `<div class="advertencia">${esc(err.message)}</div>`; return; }
+  compras2 = datos.compras;
+  const unicos = campo => [...new Set(compras2.map(c => c[campo]).filter(Boolean))].sort();
+  document.getElementById('c2-ingredientes').innerHTML = unicos('ingrediente').map(x => `<option value="${esc(x)}">`).join('');
+  document.getElementById('c2-proveedores').innerHTML = unicos('proveedor').map(x => `<option value="${esc(x)}">`).join('');
+  pintarCompras2(datos.puede_editar, todas);
+}
+function pintarCompras2(puedeEditar, todas) {
+  const box = document.getElementById('c2-resultado');
+  const q = document.getElementById('c2-buscar').value.trim().toLowerCase();
+  const lista = compras2.filter(c => !q || c.ingrediente.toLowerCase().includes(q) || (c.proveedor || '').toLowerCase().includes(q));
+  const total = lista.reduce((a, c) => a + (c.precio_total || 0), 0);
+  const agrupar = campo => {
+    const m = new Map();
+    for (const c of lista) { const k = c[campo] || 'Sin dato'; m.set(k, (m.get(k) || 0) + (c.precio_total || 0)); }
+    return [...m].sort((a, b) => b[1] - a[1]);
+  };
+  const tabla = (titulo, filas) => `<div><h4>${titulo}</h4><div class="tabla-scroll"><table><tbody>${filas.slice(0, 12).map(([n, v]) => `
+    <tr><td class="barra-dato">${esc(n)}<i style="width:${total ? Math.round(v / total * 100) : 0}%"></i></td><td class="num">${fmtMoneda(v)}</td><td class="num">${total ? Math.round(v / total * 100) : 0}%</td></tr>`).join('') || '<tr><td>Sin compras</td></tr>'}</tbody></table></div></div>`;
+  box.innerHTML = `
+    <div class="compras-tiles">
+      <div class="tile"><span>Total gastado</span><b>${fmtMoneda(total)}</b></div>
+      <div class="tile"><span>Compras</span><b>${lista.length}</b></div>
+      <div class="tile"><span>Proveedores</span><b>${new Set(lista.map(c => c.proveedor)).size}</b></div>
+    </div>
+    <div class="compras-desglose">${tabla('Por ingrediente', agrupar('ingrediente'))}${tabla('Por proveedor', agrupar('proveedor'))}</div>
+    <h4>Detalle</h4>
+    <div class="tabla-scroll"><table><thead><tr><th>Fecha</th><th>Qué</th><th>Dónde</th><th class="num">Cantidad</th><th class="num">Total</th><th class="num">Precio unitario</th>${todas ? '<th>Sucursal</th>' : ''}<th>Notas</th>${puedeEditar ? '<th></th>' : ''}</tr></thead>
+    <tbody>${lista.map(c => `<tr data-id="${c.id}">
+      <td>${esc(c.fecha)}</td><td>${esc(c.ingrediente)}</td><td>${esc(c.proveedor || '')}</td>
+      <td class="num">${c.cantidad != null ? `${c.cantidad} ${esc(c.unidad || '')}` : '—'}</td><td class="num">${fmtMoneda(c.precio_total)}</td>
+      <td class="num">${c.precio_unitario != null ? `${fmtMoneda(c.precio_unitario)}${c.unidad ? '/' + esc(c.unidad) : ''}` : '—'}</td>
+      ${todas ? `<td>${esc(c.sucursal || 'Sin sucursal')}</td>` : ''}<td>${esc(c.notas || '')}</td>
+      ${puedeEditar ? '<td style="white-space:nowrap"><button class="btn-fantasma btn-chico" data-accion="editar">Corregir</button> <button class="btn-peligro" data-accion="borrar">Borrar</button></td>' : ''}
+    </tr>`).join('') || `<tr><td colspan="9">No hay compras en estas fechas.</td></tr>`}</tbody></table></div>`;
+  box.querySelectorAll('tr[data-id] button').forEach(b => b.addEventListener('click', () => accionCompra2(b.closest('tr'), b.dataset.accion)));
+}
+async function accionCompra2(tr, accion) {
+  const c = compras2.find(x => String(x.id) === tr.dataset.id);
+  const mensaje = document.getElementById('c2-mensaje');
+  if (accion === 'borrar') {
+    if (!confirm(`¿Borrar la compra de ${c.ingrediente} (${fmtMoneda(c.precio_total)}) del ${c.fecha}?`)) return;
+    try { await pedirJSON(`/api/v2/compras/${c.id}`, { method: 'DELETE' }); mensaje.innerHTML = '<span class="dif-ok">✓ Compra borrada</span>'; cargarCompras2(); }
+    catch (err) { mensaje.innerHTML = `<span class="dif-mal">${esc(err.message)}</span>`; }
+    return;
+  }
+  // corregir en la misma fila
+  const inp = (campo, tipo, v, ancho) => `<input type="${tipo}" data-c="${campo}" value="${esc(v ?? '')}" ${tipo === 'number' ? 'step="any" min="0"' : ''} style="width:${ancho}">`;
+  const celdas = tr.children;
+  celdas[0].innerHTML = inp('fecha', 'date', c.fecha, '140px');
+  celdas[1].innerHTML = inp('ingrediente', 'text', c.ingrediente, '130px');
+  celdas[2].innerHTML = inp('proveedor', 'text', c.proveedor, '110px');
+  celdas[3].innerHTML = inp('cantidad', 'number', c.cantidad, '70px') + inp('unidad', 'text', c.unidad, '50px');
+  celdas[4].innerHTML = inp('precio_total', 'number', c.precio_total, '90px');
+  const notas = celdas[celdas.length - 2]; notas.innerHTML = inp('notas', 'text', c.notas, '120px');
+  const acciones = celdas[celdas.length - 1];
+  acciones.innerHTML = '<button class="btn-naranja btn-chico">Guardar</button> <button class="btn-fantasma btn-chico">Cancelar</button>';
+  const [guardar, cancelar] = acciones.querySelectorAll('button');
+  cancelar.addEventListener('click', cargarCompras2);
+  guardar.addEventListener('click', async () => {
+    const datos = {}; tr.querySelectorAll('[data-c]').forEach(i => { datos[i.dataset.c] = i.value; });
+    try { await postJSON(`/api/v2/compras/${c.id}`, datos); mensaje.innerHTML = '<span class="dif-ok">✓ Compra corregida</span>'; cargarCompras2(); }
+    catch (err) { mensaje.innerHTML = `<span class="dif-mal">${esc(err.message)}</span>`; }
+  });
+}
+document.getElementById('ir-asesor').addEventListener('click', () => { mostrarVista('vista-compras'); cargarVistaCompras(); });
+document.getElementById('compra2-form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const v = id => document.getElementById(id).value;
+  const mensaje = document.getElementById('c2-mensaje');
+  try {
+    await postJSON('/api/v2/compras', { fecha: v('c2-fecha'), ingrediente: v('c2-ingrediente'), proveedor: v('c2-proveedor'), cantidad: v('c2-cantidad'),
+      unidad: v('c2-unidad'), precio_total: v('c2-precio'), notas: v('c2-notas'), sucursal: sucursalV2() });
+    mensaje.innerHTML = `<span class="dif-ok">✓ Compra de ${esc(v('c2-ingrediente'))} registrada en ${esc(sucursalV2())}</span>`;
+    for (const id of ['c2-ingrediente', 'c2-cantidad', 'c2-unidad', 'c2-precio', 'c2-notas']) document.getElementById(id).value = '';
+    cargarCompras2();
+  } catch (err) { mensaje.innerHTML = `<span class="dif-mal">${esc(err.message)}</span>`; }
+});
+for (const id of ['c2-desde', 'c2-hasta', 'c2-todas']) document.getElementById(id).addEventListener('change', cargarCompras2);
+document.getElementById('c2-buscar').addEventListener('input', () => pintarCompras2(yo.rol === 'dueno', yo.rol === 'dueno' && document.getElementById('c2-todas').checked));
+
 // --- sucursales (catálogo) ---
 async function cargarSucursalesAdmin() {
   const tbody = document.getElementById('sucursales-tabla');
@@ -3580,8 +3933,8 @@ async function cargarSucursalesAdmin() {
   tbody.innerHTML = lista.map(x => `<tr data-sucursal="${esc(x.nombre)}" class="${x.activa ? '' : 'inactivo'}">
     <td><b>${esc(x.nombre)}</b></td><td>${cuenta(x.nombre)}</td>
     <td><input type="checkbox" data-campo="activa" ${x.activa ? 'checked' : ''} aria-label="${esc(x.nombre)} activa"></td>
-    <td><button class="btn-fantasma btn-chico" data-accion="renombrar">Renombrar</button></td>
-  </tr>`).join('') || '<tr><td colspan="4">Todavía no hay sucursales.</td></tr>';
+    <td style="white-space:nowrap"><button class="btn-fantasma btn-chico" data-accion="datos">Datos por día</button> <button class="btn-fantasma btn-chico" data-accion="renombrar">Renombrar</button></td>
+  </tr><tr class="fila-datos" data-datos-de="${esc(x.nombre)}" hidden><td colspan="4"></td></tr>`).join('') || '<tr><td colspan="4">Todavía no hay sucursales.</td></tr>';
   const mensaje = document.getElementById('sucursales-mensaje');
   tbody.querySelectorAll('tr[data-sucursal]').forEach(tr => {
     const nombre = tr.dataset.sucursal;
@@ -3591,6 +3944,11 @@ async function cargarSucursalesAdmin() {
         mensaje.innerHTML = `<span class="dif-ok">✓ ${esc(nombre)} ${ev.target.checked ? 'activada' : 'desactivada'}</span>`;
         await cargarSucursalesV2(); cargarSucursalesAdmin();
       } catch (err) { mensaje.innerHTML = `<span class="dif-mal">${esc(err.message)}</span>`; }
+    });
+    tr.querySelector('[data-accion="datos"]').addEventListener('click', () => {
+      const fila = [...tbody.querySelectorAll('tr.fila-datos')].find(f => f.dataset.datosDe === nombre);
+      fila.hidden = !fila.hidden;
+      if (!fila.hidden) pintarDatosSucursal(nombre, fila.firstElementChild, mensaje);
     });
     tr.querySelector('[data-accion="renombrar"]').addEventListener('click', async () => {
       const nuevo = prompt(`Nuevo nombre para «${nombre}» (si ya existe, se juntan las dos):`, nombre);
@@ -3604,6 +3962,25 @@ async function cargarSucursalesAdmin() {
       } catch (err) { mensaje.innerHTML = `<span class="dif-mal">${esc(err.message)}</span>`; }
     });
   });
+}
+// Lo capturado en una sucursal por día, para borrar los días de prueba.
+async function pintarDatosSucursal(nombre, celda, mensaje) {
+  celda.innerHTML = '<p class="subtitulo">Cargando…</p>';
+  let dias;
+  try { dias = await pedirJSON(`/api/sucursales/${encodeURIComponent(nombre)}/datos`); } catch (err) { celda.innerHTML = esc(err.message); return; }
+  const texto = d => Object.entries(d).map(([k, n]) => `${n} ${k}`).join(' · ');
+  celda.innerHTML = dias.length ? `<p class="subtitulo" style="margin:4px 0 8px">Borrar un día elimina <b>de verdad</b> todo lo de ${esc(nombre)} en esa fecha (ventas, cortes, inventario, salidas y compras). Úsalo solo para datos de prueba.</p>
+    <table><tbody>${dias.map(d => `<tr><td>${esc(d.fecha)}</td><td>${esc(texto(d.datos))}</td><td><button class="btn-peligro" data-fecha="${esc(d.fecha)}">Borrar este día</button></td></tr>`).join('')}</tbody></table>`
+    : '<p class="subtitulo">Esta sucursal no tiene datos capturados.</p>';
+  celda.querySelectorAll('[data-fecha]').forEach(b => b.addEventListener('click', async () => {
+    const d = dias.find(x => x.fecha === b.dataset.fecha);
+    if (!confirm(`¿Borrar para siempre todo lo de ${nombre} del ${d.fecha}? (${texto(d.datos)})`)) return;
+    try {
+      const r = await pedirJSON(`/api/sucursales/${encodeURIComponent(nombre)}/datos/${encodeURIComponent(d.fecha)}`, { method: 'DELETE' });
+      mensaje.innerHTML = `<span class="dif-ok">✓ Borrado ${esc(nombre)} del ${esc(d.fecha)}: ${esc(texto(r.borrados)) || 'nada'}</span>`;
+      pintarDatosSucursal(nombre, celda, mensaje);
+    } catch (err) { mensaje.innerHTML = `<span class="dif-mal">${esc(err.message)}</span>`; }
+  }));
 }
 document.getElementById('sucursal-form').addEventListener('submit', async ev => {
   ev.preventDefault();
@@ -3848,6 +4225,7 @@ async function iniciar() {
   if (ROLES_ADMIN.includes(yo.rol)) respaldoAutomatico();
   mostrarVista('vista-v2');
   mostrarPanelV2(panelInicio());
+  revisarAvisos();
 }
 iniciar();
 </script>

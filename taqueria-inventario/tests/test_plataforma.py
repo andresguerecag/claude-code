@@ -28,10 +28,10 @@ def cliente(tmp_path_factory):
     for nombre in ("recetas.json", "mapeo_manual.json", "categorias_gasto.json"):
         shutil.copy(APP / nombre, tmp / nombre)
 
-    from app import caja, colchon, compras, db, historial, historial_dinero, operacion, reconciliacion, respaldo, sucursales, usuarios
+    from app import caja, colchon, compras, db, historial, historial_dinero, notificaciones, operacion, reconciliacion, respaldo, sucursales, usuarios
     importlib.reload(db)
     base = tmp / "historial.db"
-    for modulo in (caja, colchon, compras, historial, historial_dinero, operacion, sucursales, usuarios):
+    for modulo in (caja, colchon, compras, historial, historial_dinero, notificaciones, operacion, sucursales, usuarios):
         modulo.DB_PATH = base
     respaldo.SQLITE_PATH = base
     reconciliacion.RECETAS_PATH = tmp / "recetas.json"
@@ -44,6 +44,7 @@ def cliente(tmp_path_factory):
     from fastapi.testclient import TestClient
     c = TestClient(main.app)
     c.base = base
+    c.main = main
     return c
 
 
@@ -199,3 +200,137 @@ def test_renombrar_y_juntar_sucursales(cliente):
     assert "Sta Catarina" not in [x["nombre"] for x in r["sucursales"]]
     despues = len(cliente.get(f"/api/v2/ventas?fecha={hoy}&sucursal=Santa Catarina", headers=MAESTRO).json())
     assert despues == antes + 1
+
+
+def test_menu_consolidado_con_queso_y_extras(cliente):
+    menu = {m["clave"]: m for m in cliente.get("/api/v2/menu?vendibles=true", headers=MAESTRO).json()}
+    assert menu["PAPCQ"]["variante_de"] == "PAPS" and menu["PAPS"]["variante_de"] is None
+    # poner precio a un extra para venderlo dentro del platillo
+    cliente.post("/api/v2/menu/completo", headers=MAESTRO, json={
+        "clave": "EXTRAT", "nombre": "Tortillas extra", "categoria": "Extras", "precio": 12, "activo": True,
+        "insumos": {"tortillas": 12}})
+    hoy = date.today().isoformat()
+    v = cliente.post("/api/v2/ventas", headers=MAESTRO, json={
+        "fecha": hoy, "hora": "14:00", "sucursal": "García", "forma_pago": "Efectivo",
+        "items": [{"clave": "PAPCQ", "cantidad": 2, "extras": ["AGUACATE", "EXTRAT"]}]}).json()
+    assert v["total"] == 2 * (130 + 15 + 12)
+    assert [i["clave"] for i in v["items"]] == ["PAPCQ", "AGUACATE", "EXTRAT"]
+    assert v["items"][1]["es_extra"] and v["items"][1]["cantidad"] == 2
+    # un platillo no puede ir como extra
+    r = cliente.post("/api/v2/ventas", headers=MAESTRO, json={
+        "fecha": hoy, "hora": "14:01", "sucursal": "García", "forma_pago": "Efectivo",
+        "items": [{"clave": "PAPS", "cantidad": 1, "extras": ["TAP"]}]})
+    assert r.status_code == 400
+    # guardar el platillo desde Menú no pierde la liga "con queso"
+    cliente.post("/api/v2/menu/completo", headers=MAESTRO, json={
+        "clave": "PAPCQ", "nombre": "Parrillada personal con queso", "categoria": "Parrilladas", "precio": 130,
+        "precio_plataforma": 174, "activo": True, "insumos": {"carne": 0.12}})
+    menu = {m["clave"]: m for m in cliente.get("/api/v2/menu", headers=MAESTRO).json()}
+    assert menu["PAPCQ"]["variante_de"] == "PAPS"
+
+
+def test_extra_de_plataforma(cliente):
+    hoy = date.today().isoformat()
+    # sin precio apps y sin %: mismo precio
+    v = cliente.post("/api/v2/ventas", headers=MAESTRO, json={
+        "fecha": hoy, "hora": "15:00", "sucursal": "García", "forma_pago": "Uber",
+        "items": [{"clave": "AGUACATE", "cantidad": 1}, {"clave": "TAP", "cantidad": 1}]}).json()
+    assert v["total"] == 15 + 23
+    assert cliente.post("/api/v2/ajustes-plataforma", headers=MAESTRO, json={"pct_plataforma": 30}).json()["pct_plataforma"] == 30
+    menu = {m["clave"]: m for m in cliente.get("/api/v2/menu?vendibles=true", headers=MAESTRO).json()}
+    assert menu["AGUACATE"]["precio_apps"] == 20      # 15 * 1.3 = 19.5 -> 20
+    assert menu["TAP"]["precio_apps"] == 23           # tiene su precio apps propio
+    v = cliente.post("/api/v2/ventas", headers=MAESTRO, json={
+        "fecha": hoy, "hora": "15:01", "sucursal": "García", "forma_pago": "DiDi",
+        "items": [{"clave": "TAP", "cantidad": 1, "extras": ["AGUACATE"]}]}).json()
+    assert v["total"] == 23 + 20
+    # el % solo lo cambia el dueño
+    assert cliente.post("/api/v2/ajustes-plataforma", headers=auth("garcia1", "secreto123"), json={"pct_plataforma": 0}).status_code == 403
+
+
+def test_compras_por_sucursal(cliente):
+    hoy = date.today().isoformat()
+    garcia, santa = auth("garcia1", "secreto123"), auth("caja1", "secreto123")
+    r = cliente.post("/api/v2/compras", headers=garcia, json={
+        "fecha": hoy, "ingrediente": "Tortillas", "proveedor": "Tortillería", "cantidad": 10, "unidad": "kg",
+        "precio_total": 250, "sucursal": "Santa Catarina"})
+    assert r.status_code == 200
+    cliente.post("/api/v2/compras", headers=santa, json={
+        "fecha": hoy, "ingrediente": "Queso", "proveedor": "Sam's", "precio_total": 400})
+    d = cliente.get(f"/api/v2/compras?desde={hoy}&hasta={hoy}", headers=garcia).json()
+    assert [c["ingrediente"] for c in d["compras"]] == ["Tortillas"] and d["compras"][0]["sucursal"] == "García"
+    assert d["resumen"]["total"] == 250 and not d["puede_editar"]
+    id_compra = d["compras"][0]["id"]
+    # la sucursal no puede corregir ni borrar
+    assert cliente.post(f"/api/v2/compras/{id_compra}", headers=garcia, json={"fecha": hoy, "ingrediente": "x", "precio_total": 1}).status_code == 403
+    assert cliente.delete(f"/api/v2/compras/{id_compra}", headers=garcia).status_code == 403
+    # el dueño ve todas, corrige y borra
+    todas = cliente.get(f"/api/v2/compras?desde={hoy}&hasta={hoy}", headers=MAESTRO).json()
+    assert {c["sucursal"] for c in todas["compras"]} >= {"García", "Santa Catarina"} and todas["puede_editar"]
+    assert cliente.post(f"/api/v2/compras/{id_compra}", headers=MAESTRO, json={
+        "fecha": hoy, "ingrediente": "Tortillas de maíz", "proveedor": "Tortillería", "cantidad": 10, "unidad": "kg", "precio_total": 260}).status_code == 200
+    d = cliente.get(f"/api/v2/compras?desde={hoy}&hasta={hoy}&sucursal=García", headers=MAESTRO).json()
+    assert d["compras"][0]["precio_total"] == 260 and d["compras"][0]["sucursal"] == "García"
+    assert cliente.delete(f"/api/v2/compras/{id_compra}", headers=MAESTRO).status_code == 200
+
+
+def test_avisos_configurables(cliente):
+    hoy = date.today().isoformat()
+    dueno = auth("dueno1", "secreto123")
+    # dueno1 quiere avisos de García; el maestro no eligió nada
+    assert cliente.post("/api/v2/notificaciones/preferencias", headers=dueno, json={"preferencias": [
+        {"tipo": "corte_caja", "sucursal": "García"}, {"tipo": "alerta", "sucursal": "García"},
+        {"tipo": "inventado", "sucursal": "García"}]}).status_code == 200
+    cliente.post("/api/v2/corte", headers=auth("garcia1", "secreto123"), json={"fecha": hoy, "efectivo_contado": 1})
+    d = cliente.get("/api/v2/notificaciones", headers=dueno).json()
+    titulos = [a["titulo"] for a in d["avisos"]]
+    assert "Corte de caja en García" in titulos and "Efectivo en García" in titulos   # faltante -> alerta
+    assert d["sin_leer"] == 2 and len(d["preferencias"]) == 2
+    assert cliente.get("/api/v2/notificaciones", headers=MAESTRO).json()["avisos"] == []
+    # un usuario de sucursal solo puede elegir la suya
+    cliente.post("/api/v2/notificaciones/preferencias", headers=auth("caja1", "secreto123"), json={"preferencias": [
+        {"tipo": "corte_caja", "sucursal": "García"}, {"tipo": "corte_caja", "sucursal": "Santa Catarina"}]})
+    prefs = cliente.get("/api/v2/notificaciones", headers=auth("caja1", "secreto123")).json()["preferencias"]
+    assert prefs == [{"tipo": "corte_caja", "sucursal": "Santa Catarina"}]
+    cliente.post("/api/v2/notificaciones/leidas", headers=dueno)
+    assert cliente.get("/api/v2/notificaciones", headers=dueno).json()["sin_leer"] == 0
+
+
+def test_borrar_datos_de_prueba_de_un_dia(cliente):
+    hoy = date.today().isoformat()
+    cliente.post("/api/sucursales", headers=MAESTRO, json={"nombre": "Santa"})
+    cliente.post("/api/v2/ventas", headers=MAESTRO, json={
+        "fecha": "2026-01-02", "hora": "10:00", "sucursal": "Santa", "forma_pago": "Efectivo", "items": [{"clave": "TAP", "cantidad": 1}]})
+    cliente.post("/api/v2/corte", headers=MAESTRO, json={"fecha": "2026-01-02", "sucursal": "Santa", "efectivo_contado": 18})
+    dias = cliente.get("/api/sucursales/Santa/datos", headers=MAESTRO).json()
+    assert dias == [{"fecha": "2026-01-02", "datos": {"ventas": 1, "cortes de caja": 1}}]
+    assert cliente.delete("/api/sucursales/Santa/datos/2026-01-02", headers=auth("garcia1", "secreto123")).status_code == 403
+    r = cliente.delete("/api/sucursales/Santa/datos/2026-01-02", headers=MAESTRO).json()
+    assert r["borrados"]["ventas"] == 1
+    assert cliente.get("/api/sucursales/Santa/datos", headers=MAESTRO).json() == []
+    con = sqlite3.connect(cliente.base)
+    huerfanos = con.execute("SELECT COUNT(*) FROM venta_items WHERE venta_id NOT IN (SELECT id FROM ventas)").fetchone()[0]
+    con.close()
+    assert huerfanos == 0
+    # lo de otras sucursales sigue
+    assert cliente.get(f"/api/v2/ventas?fecha={hoy}&sucursal=García", headers=MAESTRO).json()
+
+
+def test_entrar_con_pantalla_y_sesion(cliente):
+    from fastapi.testclient import TestClient
+    c = TestClient(cliente.main.app)
+    r = c.get("/", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/login"
+    assert c.get("/login").status_code == 200
+    assert "www-authenticate" not in {k.lower() for k in c.get("/api/yo").headers}
+    assert c.post("/api/login", json={"usuario": "garcia1", "password": "mala"}).status_code == 401
+    assert c.post("/api/login", json={"usuario": "garcia1", "password": "secreto123"}).status_code == 200
+    assert c.get("/api/yo").json()["usuario"] == "garcia1"
+    assert c.get("/").status_code == 200
+    # cambiar la contraseña cierra las sesiones abiertas
+    cliente.post("/api/usuarios/garcia1/password", headers=MAESTRO, json={"password": "otra-clave"})
+    assert c.get("/api/yo").status_code == 401
+    assert c.post("/api/login", json={"usuario": "maestro", "password": "clave-maestra"}).status_code == 200
+    assert c.get("/api/yo").json()["rol"] == "dueno"
+    c.post("/api/logout")
+    assert c.get("/api/yo").status_code == 401

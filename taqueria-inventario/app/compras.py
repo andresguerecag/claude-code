@@ -141,6 +141,53 @@ def agregar_compra(
     return nuevo_id
 
 
+def obtener_compra(id_compra: int) -> dict | None:
+    return next((c for c in listar_compras() if c["id"] == id_compra), None)
+
+
+def actualizar_compra(
+    id_compra: int, fecha: str, ingrediente: str, proveedor: str, cantidad: float | None,
+    unidad: str | None, precio_total: float, notas: str = "", sucursal: str | None = None,
+) -> None:
+    ingrediente, proveedor = ingrediente.strip(), proveedor.strip()
+    if not fecha or not ingrediente or not proveedor:
+        raise ValueError("Falta fecha, ingrediente o proveedor.")
+    if precio_total < 0 or (cantidad is not None and cantidad < 0):
+        raise ValueError("El precio y la cantidad no pueden ser negativos.")
+    valores = (fecha, ingrediente, proveedor, cantidad, unidad, precio_total, notas, sucursal, id_compra)
+    consulta = ("UPDATE compras SET fecha = ?, ingrediente = ?, proveedor = ?, cantidad = ?, unidad = ?, "
+                "precio_total = ?, notas = ?, sucursal = ? WHERE id = ?")
+    if db.usando_postgres():
+        db.inicializar_tablas()
+        con = db.conectar()
+        with con, con.cursor() as cur:
+            cur.execute(consulta.replace("?", "%s"), valores)
+        con.close()
+        return
+    con = _conectar_sqlite()
+    with con:
+        con.execute(consulta, valores)
+    con.close()
+
+
+def resumen(lista: list[dict]) -> dict:
+    """Desglose de un grupo de compras: total, por ingrediente y por proveedor."""
+    def agrupar(campo):
+        grupos: dict[str, dict] = {}
+        for c in lista:
+            nombre = (c[campo] or "").strip() or "Sin dato"
+            g = grupos.setdefault(nombre.upper(), {"nombre": nombre, "total": 0.0, "compras": 0})
+            g["total"] = round(g["total"] + (c["precio_total"] or 0), 2)
+            g["compras"] += 1
+        return sorted(grupos.values(), key=lambda g: -g["total"])
+    return {
+        "total": round(sum(c["precio_total"] or 0 for c in lista), 2),
+        "compras": len(lista),
+        "por_ingrediente": agrupar("ingrediente"),
+        "por_proveedor": agrupar("proveedor"),
+    }
+
+
 def eliminar_compra(id_compra: int) -> None:
     if db.usando_postgres():
         db.inicializar_tablas()

@@ -178,3 +178,50 @@ def renombrar(actual: str, nuevo: str) -> dict:
     con.close()
     usuarios._cache.clear()
     return movidos
+
+
+# --- datos de prueba ---------------------------------------------------------
+# Tablas con datos de un día: (tabla, nombre para mostrar). La de ventas
+# arrastra sus platillos (venta_items).
+TABLAS_POR_DIA = [
+    ("ventas", "ventas"),
+    ("cortes_caja", "cortes de caja"),
+    ("conteos_inventario", "renglones de inventario"),
+    ("salidas_efectivo", "salidas de efectivo"),
+    ("compras", "compras"),
+]
+
+
+def datos_por_dia(nombre: str) -> list[dict]:
+    """Por cada día con algo capturado en la sucursal, cuánto hay de cada cosa."""
+    con = _conectar()
+    cur = con.cursor()
+    dias: dict[str, dict] = {}
+    for tabla, etiqueta in TABLAS_POR_DIA:
+        if not _tabla_existe(con, tabla):
+            continue
+        cur.execute(_sql(con, f"SELECT fecha, COUNT(*) FROM {tabla} WHERE sucursal = ? GROUP BY fecha"), (nombre,))
+        for fecha, n in cur.fetchall():
+            dias.setdefault(str(fecha), {})[etiqueta] = n
+    con.close()
+    return [{"fecha": f, "datos": d} for f, d in sorted(dias.items(), reverse=True)]
+
+
+def borrar_dia(nombre: str, fecha: str) -> dict:
+    """Borra de verdad todo lo de esa sucursal en ese día (ventas con sus
+    platillos, cortes, inventario, salidas, compras y avisos)."""
+    if not existe(nombre, solo_activas=False):
+        raise ValueError(f"No existe la sucursal «{nombre}».")
+    con = _conectar()
+    cur = con.cursor()
+    borrados = {}
+    if _tabla_existe(con, "venta_items"):
+        cur.execute(_sql(con, "DELETE FROM venta_items WHERE venta_id IN (SELECT id FROM ventas WHERE sucursal = ? AND fecha = ?)"), (nombre, fecha))
+    for tabla, etiqueta in TABLAS_POR_DIA + [("notificaciones", "avisos")]:
+        if _tabla_existe(con, tabla):
+            cur.execute(_sql(con, f"DELETE FROM {tabla} WHERE sucursal = ? AND fecha = ?"), (nombre, fecha))
+            if cur.rowcount:
+                borrados[etiqueta] = cur.rowcount
+    con.commit()
+    con.close()
+    return borrados

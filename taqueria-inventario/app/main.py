@@ -11,13 +11,13 @@ import tempfile
 from pathlib import Path
 
 from fastapi import Body, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 
 _logger = logging.getLogger("uvicorn.error")
 
-from . import asesor_compras, caja, db, colchon, operacion, compras, dinero, exportar, historial, historial_dinero, pareto, reconciliacion, respaldo, resumen_ia, sucursales, usuarios
+from . import asesor_compras, caja, db, colchon, operacion, compras, dinero, exportar, historial, historial_dinero, notificaciones, pareto, reconciliacion, respaldo, resumen_ia, sesiones, sucursales, usuarios
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -32,21 +32,45 @@ _APP_PASSWORD = os.environ.get("APP_PASSWORD")
 _seguridad = HTTPBasic(auto_error=False)
 
 
+# Lo que se puede abrir sin haber entrado: la pantalla de entrada y lo que
+# necesita para verse.
+_PUBLICO = ("/login", "/api/login", "/api/logout", "/static/logo.jpg", "/favicon.ico", "/sw.js")
+
+
+def _maestro() -> dict:
+    return {"usuario": _APP_USUARIO, "nombre": "Acceso maestro", "rol": "dueno", "sucursal": "", "maestro": True}
+
+
 def requiere_acceso(request: Request, credenciales: HTTPBasicCredentials | None = Depends(_seguridad)):
+    if request.url.path in _PUBLICO:
+        request.state.usuario = None
+        return
     maestro_configurado = bool(_APP_USUARIO and _APP_PASSWORD)
     usuario = None
-    if credenciales is not None:
+    # 1) sesión con cookie (la pantalla de entrada)
+    sesion = sesiones.leer(request.cookies.get(sesiones.COOKIE))
+    if sesion:
+        nombre, huella = sesion
+        if maestro_configurado and nombre == _APP_USUARIO and secrets.compare_digest(huella, sesiones.huella_maestra()):
+            usuario = _maestro()
+        else:
+            usuario = usuarios.por_sesion(nombre, huella)
+    # 2) usuario y contraseña en la petición (para herramientas y pruebas)
+    if usuario is None and credenciales is not None:
         if (maestro_configurado
                 and secrets.compare_digest(credenciales.username, _APP_USUARIO)
                 and secrets.compare_digest(credenciales.password, _APP_PASSWORD)):
-            usuario = {"usuario": _APP_USUARIO, "nombre": "Acceso maestro", "rol": "dueno", "sucursal": "", "maestro": True}
+            usuario = _maestro()
         else:
             usuario = usuarios.verificar(credenciales.username, credenciales.password)
     if usuario is None:
         if not maestro_configurado and not usuarios.hay_usuarios():
             usuario = {"usuario": "local", "nombre": "Uso local", "rol": "dueno", "sucursal": "", "maestro": True}
         else:
-            raise HTTPException(status_code=401, detail="Acceso no autorizado", headers={"WWW-Authenticate": "Basic"})
+            # Sin la ventanita del navegador: la página manda a /login.
+            if request.method == "GET" and request.url.path == "/":
+                raise HTTPException(status_code=303, headers={"Location": "/login"})
+            raise HTTPException(status_code=401, detail="Tu sesión terminó. Vuelve a entrar.")
     if not usuarios.permitido(usuario["rol"], request.method, request.url.path):
         raise HTTPException(status_code=403, detail="Tu perfil no tiene acceso a esta sección.")
     request.state.usuario = usuario
@@ -490,6 +514,37 @@ def _sucursal_para(request: Request, pedida: str | None) -> str:
     return pedida
 
 
+def _avisar(fn, *args) -> None:
+    """Genera los avisos de un corte; si algo falla, el corte ya quedó guardado."""
+    try:
+        fn(*args)
+    except Exception:
+        _logger.exception("No se pudo generar el aviso")
+
+
+@app.get("/api/v2/notificaciones")
+def v2_notificaciones(request: Request):
+    u = request.state.usuario
+    datos = notificaciones.para(u["usuario"])
+    datos["preferencias"] = notificaciones.preferencias(u["usuario"])
+    datos["tipos"] = notificaciones.TIPOS
+    datos["sucursales"] = v2_sucursales(request)
+    return datos
+
+
+@app.post("/api/v2/notificaciones/preferencias")
+def v2_guardar_preferencias(request: Request, payload: dict = Body(...)):
+    u = request.state.usuario
+    notificaciones.guardar_preferencias(u["usuario"], payload.get("preferencias") or [], v2_sucursales(request))
+    return {"preferencias": notificaciones.preferencias(u["usuario"])}
+
+
+@app.post("/api/v2/notificaciones/leidas")
+def v2_notificaciones_leidas(request: Request):
+    notificaciones.marcar_leidas(request.state.usuario["usuario"])
+    return {"ok": True}
+
+
 def _valor_error(fn, *args, **kwargs):
     try:
         return fn(*args, **kwargs)
@@ -517,8 +572,21 @@ def v2_guardar_platillo_completo(payload: dict = Body(...)):
         float(precio) if precio not in (None, "") else None,
         bool(payload.get("activo", True)), payload.get("insumos") or {},
         float(payload["precio_plataforma"]) if payload.get("precio_plataforma") not in (None, "") else None,
+        payload["variante_de"] if "variante_de" in payload else caja._SIN_CAMBIO,
     )
     return {"ok": True, "clave": clave}
+
+
+@app.get("/api/v2/ajustes-plataforma")
+def v2_ajustes_plataforma():
+    return {"pct_plataforma": caja.pct_plataforma()}
+
+
+@app.post("/api/v2/ajustes-plataforma")
+def v2_guardar_ajustes_plataforma(payload: dict = Body(...)):
+    pct = payload.get("pct_plataforma")
+    _valor_error(caja.guardar_pct_plataforma, float(pct) if pct not in (None, "") else None)
+    return {"pct_plataforma": caja.pct_plataforma()}
 
 
 @app.post("/api/v2/menu")
@@ -621,6 +689,16 @@ def crear_sucursal(payload: dict = Body(...)):
     return sucursales.listar(incluir_inactivas=True)
 
 
+@app.get("/api/sucursales/{nombre}/datos")
+def datos_sucursal(nombre: str):
+    return sucursales.datos_por_dia(nombre)
+
+
+@app.delete("/api/sucursales/{nombre}/datos/{fecha}")
+def borrar_datos_sucursal(nombre: str, fecha: str):
+    return {"borrados": _valor_error(sucursales.borrar_dia, nombre, fecha)}
+
+
 @app.post("/api/sucursales/{nombre}")
 def editar_sucursal(nombre: str, payload: dict = Body(...)):
     movidos = {}
@@ -645,6 +723,7 @@ def v2_guardar_conteo(request: Request, payload: dict = Body(...)):
     if not payload.get("fecha") or contado in (None, ""):
         raise HTTPException(status_code=400, detail="Falta fecha o efectivo contado.")
     caja.guardar_conteo_efectivo(payload["fecha"], sucursal, float(contado), str(payload.get("notas") or ""))
+    _avisar(notificaciones.tras_corte_caja, payload["fecha"], sucursal)
     return caja.corte_del_dia(payload["fecha"], sucursal)
 
 
@@ -686,6 +765,7 @@ def v2_guardar_inventario_dia(request: Request, payload: dict = Body(...)):
     if not fecha:
         raise HTTPException(status_code=400, detail="Falta la fecha.")
     _valor_error(operacion.guardar_conteo, fecha, sucursal, payload.get("productos") or [])
+    _avisar(notificaciones.tras_corte_inventario, fecha, sucursal)
     return v2_inventario_dia(request, fecha, sucursal)
 
 
@@ -812,6 +892,69 @@ def descargar_respaldo():
     )
 
 
+# --- compras desde Operación (cada sucursal ve y registra solo las suyas;
+# corregir o borrar una compra, solo el dueño) ---
+def _datos_compra(payload: dict) -> tuple:
+    def num(campo):
+        v = payload.get(campo)
+        try:
+            return float(v) if v not in (None, "") else None
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=400, detail=f"El campo {campo} debe ser un número.")
+    precio = num("precio_total")
+    if not payload.get("fecha") or not str(payload.get("ingrediente", "")).strip() or precio is None:
+        raise HTTPException(status_code=400, detail="Falta fecha, ingrediente o precio.")
+    return (str(payload["fecha"]), str(payload.get("ingrediente", "")), str(payload.get("proveedor", "")),
+            num("cantidad"), (str(payload.get("unidad") or "").strip() or None), precio, str(payload.get("notas") or ""))
+
+
+def _solo_dueno(request: Request) -> None:
+    if request.state.usuario.get("rol") != "dueno":
+        raise HTTPException(status_code=403, detail="Solo el dueño puede corregir o borrar compras.")
+
+
+@app.get("/api/v2/compras")
+def v2_compras(request: Request, desde: str | None = None, hasta: str | None = None,
+               sucursal: str | None = None, ingrediente: str | None = None, proveedor: str | None = None):
+    """Compras de un periodo con su desglose. El dueño puede ver todas
+    (sin sucursal) o una; un usuario de sucursal, solo las de la suya."""
+    u = request.state.usuario
+    suc = _sucursal_para(request, sucursal) if (u.get("rol") != "dueno" or sucursal) else None
+    lista = compras.listar_compras(ingrediente=ingrediente, proveedor=proveedor, desde=desde, hasta=hasta)
+    if suc:
+        lista = [c for c in lista if (c["sucursal"] or "") == suc]
+    return {"compras": lista, "resumen": compras.resumen(lista), "puede_editar": u.get("rol") == "dueno"}
+
+
+@app.post("/api/v2/compras")
+def v2_registrar_compra(request: Request, payload: dict = Body(...)):
+    fecha, ingrediente, proveedor, cantidad, unidad, precio, notas = _datos_compra(payload)
+    sucursal = _sucursal_para(request, payload.get("sucursal"))
+    nuevo_id = _valor_error(compras.agregar_compra, fecha, ingrediente, proveedor, cantidad, unidad, precio, notas, sucursal)
+    return {"ok": True, "id": nuevo_id}
+
+
+@app.post("/api/v2/compras/{id_compra}")
+def v2_corregir_compra(request: Request, id_compra: int, payload: dict = Body(...)):
+    _solo_dueno(request)
+    actual = compras.obtener_compra(id_compra)
+    if actual is None:
+        raise HTTPException(status_code=404, detail="Esa compra no existe.")
+    fecha, ingrediente, proveedor, cantidad, unidad, precio, notas = _datos_compra(payload)
+    sucursal = _sucursal_para(request, payload["sucursal"]) if payload.get("sucursal") else actual["sucursal"]
+    _valor_error(compras.actualizar_compra, id_compra, fecha, ingrediente, proveedor, cantidad, unidad, precio, notas, sucursal)
+    return {"ok": True}
+
+
+@app.delete("/api/v2/compras/{id_compra}")
+def v2_borrar_compra(request: Request, id_compra: int):
+    _solo_dueno(request)
+    if compras.obtener_compra(id_compra) is None:
+        raise HTTPException(status_code=404, detail="Esa compra no existe.")
+    compras.eliminar_compra(id_compra)
+    return {"ok": True}
+
+
 @app.get("/api/compras")
 def listar_compras(
     ingrediente: str | None = None, proveedor: str | None = None,
@@ -909,6 +1052,80 @@ self.addEventListener('fetch', e => {
 def service_worker():
     from fastapi.responses import Response
     return Response(_SERVICE_WORKER, media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/login")
+def pantalla_login():
+    return HTMLResponse(_PANTALLA_LOGIN)
+
+
+@app.post("/api/login")
+def login(request: Request, payload: dict = Body(...)):
+    nombre = str(payload.get("usuario", "")).strip()
+    password = str(payload.get("password", ""))
+    if _APP_USUARIO and _APP_PASSWORD and secrets.compare_digest(nombre, _APP_USUARIO) and secrets.compare_digest(password, _APP_PASSWORD):
+        cookie = sesiones.crear(_APP_USUARIO, sesiones.huella_maestra())
+    else:
+        entrada = usuarios.entrar(nombre, password)
+        if not entrada:
+            raise HTTPException(status_code=401, detail="Usuario o contraseña incorrectos.")
+        datos, huella = entrada
+        cookie = sesiones.crear(datos["usuario"], huella)
+    respuesta = JSONResponse({"ok": True})
+    seguro = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+    respuesta.set_cookie(sesiones.COOKIE, cookie, max_age=sesiones.DURACION_SEGUNDOS, httponly=True, samesite="lax", secure=seguro)
+    return respuesta
+
+
+@app.post("/api/logout")
+def logout():
+    respuesta = JSONResponse({"ok": True})
+    respuesta.delete_cookie(sesiones.COOKIE)
+    return respuesta
+
+
+_PANTALLA_LOGIN = """<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#141411"><title>Entrar · T-Grill</title>
+<link rel="icon" href="/static/logo.jpg">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #F5F3EF; color: #141411;
+         font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; padding: 20px; }
+  form { width: 100%; max-width: 360px; background: #fff; border: 1px solid #e5e2dc; border-radius: 16px; padding: 28px 24px; box-shadow: 0 8px 30px rgba(20,20,17,.06); }
+  .marca { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+  .marca img { width: 44px; height: 44px; border-radius: 50%; }
+  .marca b { display: block; font-size: 18px; } .marca span { font-size: 13px; color: #6b6b63; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+  input { width: 100%; font: inherit; font-size: 16px; padding: 12px; border: 1px solid #d8d4cc; border-radius: 10px; background: #fff; }
+  input:focus { outline: 2px solid #C8421A; outline-offset: 1px; border-color: #C8421A; }
+  button { width: 100%; margin-top: 22px; padding: 13px; font: inherit; font-weight: 600; font-size: 16px; color: #fff; background: #C8421A; border: none; border-radius: 10px; cursor: pointer; }
+  button:disabled { opacity: .6; }
+  .error { color: #B42318; font-size: 14px; min-height: 20px; margin: 12px 0 0; }
+  .nota { font-size: 12px; color: #6b6b63; margin: 14px 0 0; text-align: center; }
+</style></head><body>
+<form id="f">
+  <div class="marca"><img src="/static/logo.jpg" alt="" onerror="this.style.display='none'"><div><b>T-Grill</b><span>Toolkit · uso interno</span></div></div>
+  <label for="u">Usuario</label><input id="u" name="username" autocomplete="username" autocapitalize="none" required autofocus>
+  <label for="p">Contraseña</label><input id="p" name="password" type="password" autocomplete="current-password" required>
+  <p class="error" id="e" role="alert"></p>
+  <button id="b">Entrar</button>
+  <p class="nota">La sesión se queda abierta 60 días en este dispositivo.</p>
+</form>
+<script>
+document.getElementById('f').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const b = document.getElementById('b'), e = document.getElementById('e');
+  b.disabled = true; e.textContent = '';
+  try {
+    const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ usuario: document.getElementById('u').value, password: document.getElementById('p').value }) });
+    if (r.ok) { location.replace('/'); return; }
+    e.textContent = (await r.json().catch(() => ({}))).detail || 'No se pudo entrar.';
+  } catch { e.textContent = 'Sin conexión. Intenta de nuevo.'; }
+  b.disabled = false;
+});
+</script></body></html>"""
 
 
 @app.get("/")

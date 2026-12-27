@@ -43,3 +43,11 @@ precios**, arriba de la tabla, y desaparecen al corregirlos.
       comisión con IVA incluido, se captura 34.6 % + IVA en Cuentas y
       Quicken. Confirmar qué incluye.
 - [ ] **Comisión de DiDi y de Rappi:** del contrato o estado de cuenta.
+
+## Menú consolidado (DP #12)
+
+- Precio de los extras (no se inventaron; mientras no tengan precio no aparecen en la caja): **Queso extra**, **Tortillas extra**, **Champiñones**, **Frijoles extra**, **Nopales**. Aguacate ($15) y Guacamole ($25) ya tienen.
+- ¿Cuánto llevan de inventario? (queso extra 50 g y tortillas extra 12 pz vienen de la tabla de recetas; champiñones, frijoles y nopales no se cuentan en el inventario).
+- **% de extra de plataforma** para los platillos sin "Precio apps" (Menú y precios → Extra de plataforma). Sin %, se cobran al precio del local en Uber/DiDi/Rappi.
+- ¿Algún platillo más tiene versión "con queso"? Hoy están ligados alambres (pastor, bistec, arrachera) y parrilladas (personal, grande, mega). Se liga en Menú y precios → "Es la opción «con queso» de".
+- ¿Venden chorizo o salchicha como extra? No se agregaron.

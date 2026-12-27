@@ -132,12 +132,26 @@ MENU_SUGERIDO = {
     "GUACAMOLE": ("Extras", "Guacamole", 25, 25),
     "EXTRAQ": ("Extras", "Queso extra", None, None),
     "EXTRAT": ("Extras", "Tortillas extra", None, None),
+    # Extras nuevos (sin precio: lo pone la familia en Menú y precios).
+    "EXTRACHAMP": ("Extras", "Champiñones", None, None),
+    "EXTRAFRIJ": ("Extras", "Frijoles extra", None, None),
+    "EXTRANOP": ("Extras", "Nopales", None, None),
     # En la tabla de recetas pero no en la carta impresa: quedan fuera de venta.
     "PIRCH": ("Fuera del menú", "Mediana de arrachera", None, None),
     "PIRCHB": ("Fuera del menú", "Mediana de bistec con queso", None, None),
     "CCH": ("Fuera del menú", "Mediana mixta", None, None),
 }
 FUERA_DEL_MENU = {"PIRCH", "PIRCHB", "CCH"}
+# Menú consolidado: la versión "con queso" ya no es un botón aparte en la
+# caja, sino una casilla dentro del platillo base. variante -> base. Se
+# siguen guardando con su propia clave (receta, precio y reportes no cambian).
+VARIANTES_CON_QUESO = {
+    "ALPCQ": "ALPS", "ALBCQ": "ALBS", "ALACQ": "ALAS",
+    "PAPCQ": "PAPS", "PAFCQ": "PAFS", "PAMCQ": "PAMS",
+}
+CATEGORIA_EXTRAS = "Extras"
+# Categorías cuyos platillos no llevan extras.
+SIN_EXTRAS = {"Bebidas", "Extras"}
 # Formas de pago de las apps: ahi se cobra el "precio en apps" del platillo.
 PLATAFORMAS = {"Uber", "DiDi", "Rappi"}
 # Platillos que la tabla de recetas no tenia: se crean con lo que llevan
@@ -152,6 +166,7 @@ RECETAS_NUEVAS = {
     "FUZETEA": {"refrescos": 1.0},
     "AGUACATE": {},
     "GUACAMOLE": {},
+    "EXTRACHAMP": {}, "EXTRAFRIJ": {}, "EXTRANOP": {},
 }
 # Nombres que se pusieron en el deploy anterior (DP #3): si un platillo
 # todavia tiene ese nombre, nadie lo ha cambiado y se puede actualizar.
@@ -249,6 +264,10 @@ _DDL = [
         notas TEXT,
         PRIMARY KEY (forma_pago, semana)
     )""",
+    """CREATE TABLE IF NOT EXISTS ajustes (
+        clave TEXT PRIMARY KEY,
+        valor TEXT
+    )""",
     """CREATE TABLE IF NOT EXISTS cortes_caja (
         fecha TEXT NOT NULL,
         sucursal TEXT NOT NULL,
@@ -296,6 +315,14 @@ def _preparar_esquema(con) -> None:
             cur.execute(f"ALTER TABLE menu ADD COLUMN precio_plataforma {tipos['real']}")
     else:
         db.agregar_columna_pg(cur, "menu", "precio_plataforma", tipos["real"])
+    # variante_de: la versión "con queso" apunta a su platillo base.
+    # grupo: los extras de una venta apuntan a la línea de su platillo.
+    for tabla, col, tipo in (("menu", "variante_de", "TEXT"), ("venta_items", "grupo", "INTEGER")):
+        if isinstance(con, sqlite3.Connection):
+            if col not in {fila[1] for fila in cur.execute(f"PRAGMA table_info({tabla})")}:
+                cur.execute(f"ALTER TABLE {tabla} ADD COLUMN {col} {tipo}")
+        else:
+            db.agregar_columna_pg(cur, tabla, col, tipo)
     # Datos de liquidacion de cada forma de pago (ver PLATAFORMAS_DEFAULT).
     nuevas = {"iva_comision": "INTEGER", "ret_isr_pct": tipos["real"], "ret_iva_pct": tipos["real"], "dia_deposito": "INTEGER"}
     if isinstance(con, sqlite3.Connection):
@@ -399,6 +426,13 @@ def _ordenar_menu_existente(con) -> None:
             cur.execute(_sql(con, "UPDATE menu SET precio_plataforma = ? WHERE clave = ? AND precio_plataforma IS NULL"), (precio_apps, clave))
         if clave in FUERA_DEL_MENU:
             cur.execute(_sql(con, "UPDATE menu SET activo = 0, categoria = ? WHERE clave = ? AND precio IS NULL"), (categoria, clave))
+    # Liga cada "con queso" con su base, solo la primera vez (si la familia
+    # la desliga después, no se vuelve a ligar).
+    cur.execute("SELECT valor FROM ajustes WHERE clave = 'variantes_sembradas'")
+    if not cur.fetchone():
+        for variante, base in VARIANTES_CON_QUESO.items():
+            cur.execute(_sql(con, "UPDATE menu SET variante_de = ? WHERE clave = ? AND variante_de IS NULL"), (base, variante))
+        cur.execute("INSERT INTO ajustes (clave, valor) VALUES ('variantes_sembradas', '1')")
     con.commit()
     _menu_ordenado = True
     if nuevas_recetas:
@@ -416,11 +450,13 @@ def _orden_categoria(categoria: str) -> tuple:
 
 
 def listar_menu(solo_vendibles: bool = False, con_insumos: bool = False) -> list[dict]:
-    filas = _consultar("SELECT clave, nombre, precio, categoria, receta, activo, precio_plataforma FROM menu")
+    filas = _consultar("SELECT clave, nombre, precio, categoria, receta, activo, precio_plataforma, variante_de FROM menu")
+    pct = pct_plataforma()
     menu = [
         {"clave": c, "nombre": n, "precio": p, "categoria": cat or "", "receta": r or "", "activo": bool(a),
-         "precio_plataforma": pp}
-        for c, n, p, cat, r, a, pp in filas
+         "precio_plataforma": pp, "variante_de": vd or None,
+         "precio_apps": precio_en_apps(p, pp, pct)}
+        for c, n, p, cat, r, a, pp, vd in filas
     ]
     orden = {clave: i for i, clave in enumerate(MENU_SUGERIDO)}
     menu.sort(key=lambda m: (_orden_categoria(m["categoria"]), orden.get(m["clave"], 999), m["nombre"]))
@@ -434,6 +470,44 @@ def listar_menu(solo_vendibles: bool = False, con_insumos: bool = False) -> list
     return menu
 
 
+# --- extra de plataforma -----------------------------------------------------
+# En Uber, DiDi y Rappi el platillo cuesta más por las comisiones. Se usa su
+# "precio apps" si lo tiene; si no, el precio del local más un % general que
+# define el dueño (redondeado hacia arriba al peso). Sin %, el mismo precio.
+
+def _ajuste(clave: str) -> str | None:
+    filas = _consultar("SELECT valor FROM ajustes WHERE clave = ?", (clave,))
+    return filas[0][0] if filas else None
+
+
+def pct_plataforma() -> float | None:
+    v = _ajuste("pct_plataforma")
+    try:
+        return float(v) if v not in (None, "") else None
+    except ValueError:
+        return None
+
+
+def guardar_pct_plataforma(pct: float | None) -> None:
+    if pct is not None and not (0 <= pct <= 100):
+        raise ValueError("El porcentaje debe estar entre 0 y 100.")
+    _ejecutar([
+        ("DELETE FROM ajustes WHERE clave = 'pct_plataforma'", ()),
+        ("INSERT INTO ajustes (clave, valor) VALUES ('pct_plataforma', ?)", ("" if pct is None else str(pct),)),
+    ])
+
+
+def precio_en_apps(precio: float | None, precio_plataforma: float | None, pct: float | None) -> float | None:
+    if precio_plataforma:
+        return precio_plataforma
+    if precio is None:
+        return None
+    if pct:
+        import math
+        return float(math.ceil(precio * (1 + pct / 100)))
+    return precio
+
+
 def clave_desde_nombre(nombre: str) -> str:
     """Clave automatica para un platillo nuevo: el nombre sin acentos ni
     espacios, en mayusculas (ej. 'Agua de jamaica' -> 'AGUADEJAMAICA')."""
@@ -442,8 +516,12 @@ def clave_desde_nombre(nombre: str) -> str:
     return "".join(ch for ch in base.upper() if ch.isalnum())[:20]
 
 
+_SIN_CAMBIO = object()
+
+
 def guardar_platillo_con_insumos(clave: str | None, nombre: str, categoria: str | None, precio: float | None,
-                                 activo: bool, insumos: dict, precio_plataforma: float | None = None) -> str:
+                                 activo: bool, insumos: dict, precio_plataforma: float | None = None,
+                                 variante_de=_SIN_CAMBIO) -> str:
     """Guarda el platillo y, en el mismo paso, lo que lleva (su receta), para
     que el menu y las recetas no se editen en dos lugares distintos.
     `insumos`: {insumo: cantidad} en kg (carne/pastor/queso) o piezas; vacio
@@ -452,18 +530,15 @@ def guardar_platillo_con_insumos(clave: str | None, nombre: str, categoria: str 
     clave = (clave or "").strip().upper() or clave_desde_nombre(nombre)
     actual = next((m for m in listar_menu() if m["clave"] == clave), None)
     receta = (actual or {}).get("receta") or clave
-    guardar_platillo(clave, nombre, precio, categoria, receta, activo, precio_plataforma)
+    guardar_platillo(clave, nombre, precio, categoria, receta, activo, precio_plataforma, variante_de)
     limpios = {k: float(v) for k, v in (insumos or {}).items()
                if k in reconciliacion.INSUMOS_VALIDOS and v not in (None, "") and float(v) > 0}
     reconciliacion.guardar_receta(receta, nombre, limpios)
     return clave
 
 
-_SIN_CAMBIO = object()
-
-
 def guardar_platillo(clave: str, nombre: str, precio: float | None, categoria: str | None,
-                     receta: str | None, activo: bool, precio_plataforma=_SIN_CAMBIO) -> None:
+                     receta: str | None, activo: bool, precio_plataforma=_SIN_CAMBIO, variante_de=_SIN_CAMBIO) -> None:
     """`precio_plataforma`: precio en Uber/DiDi/Rappi (None = el mismo que en
     el local). Si no se manda, se conserva el que ya tenía."""
     clave = clave.strip().upper()
@@ -476,11 +551,23 @@ def guardar_platillo(clave: str, nombre: str, precio: float | None, categoria: s
         precio_plataforma = actual[0][0] if actual else None
     if precio_plataforma is not None and precio_plataforma < 0:
         raise ValueError("El precio en apps no puede ser negativo.")
+    if variante_de is _SIN_CAMBIO:
+        actual = _consultar("SELECT variante_de FROM menu WHERE clave = ?", (clave,))
+        variante_de = actual[0][0] if actual else None
+    variante_de = (variante_de or "").strip().upper() or None
+    if variante_de:
+        if variante_de == clave:
+            raise ValueError("Un platillo no puede ser la versión con queso de sí mismo.")
+        base = _consultar("SELECT variante_de FROM menu WHERE clave = ?", (variante_de,))
+        if not base:
+            raise ValueError(f"No existe el platillo base {variante_de}.")
+        if base[0][0]:
+            raise ValueError("El platillo base no puede ser a su vez una versión con queso.")
     _ejecutar([
         ("DELETE FROM menu WHERE clave = ?", (clave,)),
-        ("INSERT INTO menu (clave, nombre, precio, categoria, receta, activo, precio_plataforma) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        ("INSERT INTO menu (clave, nombre, precio, categoria, receta, activo, precio_plataforma, variante_de) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
          (clave, nombre.strip(), precio, (categoria or "").strip() or None, (receta or "").strip().upper() or None,
-          1 if activo else 0, precio_plataforma)),
+          1 if activo else 0, precio_plataforma, variante_de)),
     ])
 
 
@@ -565,8 +652,14 @@ def registrar_venta(fecha: str, hora: str, sucursal: str, forma_pago: str,
     else:
         menu = {m["clave"]: m for m in listar_menu(solo_vendibles=True)}
 
+    def precio(p):
+        return p["precio_apps"] if forma_pago in PLATAFORMAS and p["precio_apps"] else p["precio"]
+
+    # Cada platillo puede llevar extras (aguacate, queso, tortillas...): se
+    # guardan como líneas propias, con la misma cantidad que el platillo y
+    # ligadas a él por `grupo`, para que descuenten su receta del inventario.
     lineas = []
-    for it in items:
+    for grupo, it in enumerate(items, start=1):
         clave = str(it.get("clave", "")).strip().upper()
         cantidad = float(it.get("cantidad") or 0)
         if cantidad <= 0:
@@ -574,8 +667,12 @@ def registrar_venta(fecha: str, hora: str, sucursal: str, forma_pago: str,
         if clave not in menu:
             raise ValueError(f"El platillo {clave} no está en el menú o no tiene precio.")
         p = menu[clave]
-        precio = p["precio_plataforma"] if forma_pago in PLATAFORMAS and p["precio_plataforma"] else p["precio"]
-        lineas.append((clave, p["nombre"], cantidad, precio, round(cantidad * precio, 2)))
+        lineas.append((clave, p["nombre"], cantidad, precio(p), round(cantidad * precio(p), 2), grupo))
+        for extra in it.get("extras") or []:
+            ex = menu.get(str(extra).strip().upper())
+            if not ex or ex["categoria"] != CATEGORIA_EXTRAS:
+                raise ValueError(f"El extra {extra} no está en el menú o no tiene precio.")
+            lineas.append((ex["clave"], "+ " + ex["nombre"], cantidad, precio(ex), round(cantidad * precio(ex), 2), grupo))
     if not lineas:
         raise ValueError("La orden está vacía.")
     total = round(sum(l[4] for l in lineas), 2)
@@ -594,7 +691,7 @@ def registrar_venta(fecha: str, hora: str, sucursal: str, forma_pago: str,
         cur.execute(_sql(con, insert) + " RETURNING id", (folio, fecha, hora, sucursal, forma_pago, total, recibido, id_local))
         venta_id = cur.fetchone()[0]
     for l in lineas:
-        cur.execute(_sql(con, "INSERT INTO venta_items (venta_id, clave, nombre, cantidad, precio_unitario, importe) VALUES (?, ?, ?, ?, ?, ?)"),
+        cur.execute(_sql(con, "INSERT INTO venta_items (venta_id, clave, nombre, cantidad, precio_unitario, importe, grupo) VALUES (?, ?, ?, ?, ?, ?, ?)"),
                     (venta_id, *l))
     con.commit()
     con.close()
@@ -606,12 +703,13 @@ def obtener_venta(venta_id: int) -> dict | None:
     if not filas:
         return None
     i, folio, fecha, hora, suc, forma, total, recibido, estado = filas[0]
-    items = _consultar("SELECT clave, nombre, cantidad, precio_unitario, importe FROM venta_items WHERE venta_id = ? ORDER BY id", (i,))
+    items = _consultar("SELECT clave, nombre, cantidad, precio_unitario, importe, grupo FROM venta_items WHERE venta_id = ? ORDER BY id", (i,))
     return {
         "id": i, "folio": folio, "fecha": fecha, "hora": hora, "sucursal": suc, "forma_pago": forma,
         "total": total, "recibido": recibido,
         "cambio": round(recibido - total, 2) if recibido is not None else None, "estado": estado,
-        "items": [{"clave": c, "nombre": n, "cantidad": q, "precio_unitario": p, "importe": imp} for c, n, q, p, imp in items],
+        "items": [{"clave": c, "nombre": n, "cantidad": q, "precio_unitario": p, "importe": imp, "grupo": g,
+                   "es_extra": (n or "").startswith("+ ")} for c, n, q, p, imp, g in items],
     }
 
 
@@ -714,7 +812,7 @@ def ventas_para_inventario(fecha: str, sucursal: str) -> list:
             continue
         for it in v["items"]:
             receta = (menu.get(it["clave"]) or {}).get("receta") or it["clave"]
-            fila = sumas.setdefault(receta, [it["nombre"], 0.0])
+            fila = sumas.setdefault(receta, [it["nombre"].removeprefix("+ "), 0.0])
             fila[1] += it["cantidad"]
     return [VentaPlatillo(clave=clave, nombre=nombre, cantidad=cantidad) for clave, (nombre, cantidad) in sumas.items()]
 

@@ -92,6 +92,7 @@ def _ejecutar(consulta: str, params: tuple = ()) -> None:
     con.commit()
     con.close()
     _cache.clear()
+    _cache_sesion.clear()
 
 
 def _hash(password: str, sal: str) -> str:
@@ -180,6 +181,39 @@ def verificar(usuario: str, password: str) -> dict | None:
     return datos
 
 
+def huella(hash_guardado: str) -> str:
+    """Pedazo del hash de la contraseña: cambia si se cambia la contraseña."""
+    return hashlib.sha256((hash_guardado or "").encode()).hexdigest()[:12]
+
+
+def entrar(usuario: str, password: str) -> tuple[dict, str] | None:
+    """Datos del usuario y la huella para su sesión, si la contraseña es buena."""
+    datos = verificar(usuario, password)
+    if not datos:
+        return None
+    filas = _consultar("SELECT hash FROM usuarios WHERE usuario = ?", (datos["usuario"],))
+    return datos, huella(filas[0][0]) if filas else ""
+
+
+_cache_sesion: dict[tuple[str, str], tuple[float, dict | None]] = {}
+
+
+def por_sesion(usuario: str, huella_cookie: str) -> dict | None:
+    """El usuario de una cookie, si sigue activo y no cambió su contraseña."""
+    clave = (usuario, huella_cookie)
+    guardado = _cache_sesion.get(clave)
+    if guardado and time.time() - guardado[0] < _CACHE_SEGUNDOS:
+        return guardado[1]
+    filas = _consultar("SELECT usuario, nombre, rol, sucursal, hash, activo FROM usuarios WHERE usuario = ?", (usuario,))
+    datos = None
+    if filas:
+        u, nombre, rol, sucursal, h, activo = filas[0]
+        if activo and secrets.compare_digest(huella(h), huella_cookie):
+            datos = {"usuario": u, "nombre": nombre, "rol": ROLES_ANTERIORES.get(rol, rol), "sucursal": sucursal or "", "maestro": False}
+    _cache_sesion[clave] = (time.time(), datos)
+    return datos
+
+
 # --- permisos ------------------------------------------------------------------
 
 def _es(path: str, *prefijos: str) -> bool:
@@ -189,10 +223,10 @@ def _es(path: str, *prefijos: str) -> bool:
 # Lo que necesita el grupo Operacion (perfil sucursal). Todo lo demas
 # (menu, cuentas, liquidaciones, 80/20, respaldo, usuarios y lo anterior)
 # es solo del dueno.
-_OPERACION_LECTURA = ("/api/v2/menu", "/api/v2/formas-pago", "/api/v2/sucursales", "/api/v2/ventas",
+_OPERACION_LECTURA = ("/api/v2/notificaciones", "/api/v2/compras", "/api/v2/menu", "/api/v2/formas-pago", "/api/v2/sucursales", "/api/v2/ventas",
                       "/api/v2/corte", "/api/v2/inventario-dia", "/api/v2/resumen-dia", "/api/v2/salidas",
                       "/api/v2/categorias-gasto")
-_OPERACION_ESCRITURA = ("/api/v2/ventas", "/api/v2/corte", "/api/v2/inventario-dia", "/api/v2/salidas")
+_OPERACION_ESCRITURA = ("/api/v2/notificaciones", "/api/v2/compras", "/api/v2/ventas", "/api/v2/corte", "/api/v2/inventario-dia", "/api/v2/salidas")
 
 
 def permitido(rol: str, metodo: str, path: str) -> bool:
