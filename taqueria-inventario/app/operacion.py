@@ -23,12 +23,23 @@ from . import caja, db, reconciliacion
 DB_PATH = Path(__file__).parent / "historial.db"
 TOLERANCIA_EFECTIVO = 20.0  # la misma que usa el cuadre de caja de la Versión 1
 
-# (producto, unidad, para qué sirve) -- en el orden en que se cuentan.
+# (producto, unidad, para qué sirve) -- en el orden en que se cuentan, el
+# mismo del "CONTROL DIARIO 80-20" de la familia. Los que no tienen "para
+# qué sirve" (None) solo se cuentan: no entran al comparativo de merma
+# (crudo y montado no se comparan para no contar dos veces la carne).
 PRODUCTOS = [
+    ("ARRACHERA CRUDO", "kg", None),
     ("ARRACHERA COCIDA", "kg", "carne"),
     ("BISTEK COCIDO", "kg", "carne"),
+    ("PIERNA CRUDA", "kg", None),
+    ("TROMPO MONTADO", "kg", None),
     ("TROMPO COCIDO", "kg", "pastor"),
+    ("CORTADILLO CRUDO", "kg", None),
+    ("POZOLE", "kg", None),
+    ("FRIJOLES CHARROS", "kg", None),
     ("QUESO CHIHUAHUA", "kg", "queso"),
+    ("CHORIZO", "kg", None),
+    ("TOCINO", "kg", None),
     ("TORTILLA", "kg", "tortillas"),
     ("TELERA", "pza", "telera"),
     ("REFRESCO 600", "pza", "refrescos"),

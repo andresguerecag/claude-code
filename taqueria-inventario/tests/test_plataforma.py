@@ -404,3 +404,30 @@ def test_cancelar_solo_gerente_y_dueno_la_caja_pide(cliente):
     assert cliente.get("/api/v2/cancelaciones", headers=MAESTRO).json() == []
     # el gerente no entra a lo de administración
     assert cliente.get("/api/usuarios", headers=ger_g).status_code == 403
+
+
+def test_inventario_en_orden_del_control_diario_y_guacamole_en_apps(cliente):
+    r = cliente.get("/api/v2/inventario-dia?fecha=2026-02-05&sucursal=García", headers=MAESTRO).json()
+    assert [p["producto"] for p in r["productos"]] == [
+        "ARRACHERA CRUDO", "ARRACHERA COCIDA", "BISTEK COCIDO", "PIERNA CRUDA", "TROMPO MONTADO", "TROMPO COCIDO",
+        "CORTADILLO CRUDO", "POZOLE", "FRIJOLES CHARROS", "QUESO CHIHUAHUA", "CHORIZO", "TOCINO", "TORTILLA",
+        "TELERA", "REFRESCO 600", "AGUA CIEL"]
+    menu = {m["clave"]: m for m in cliente.get("/api/v2/menu", headers=MAESTRO).json()}
+    import math
+    pct = cliente.get("/api/v2/ajustes-plataforma", headers=MAESTRO).json()["pct_plataforma"]
+    # ya no se queda en $25 en apps: sube con el extra de plataforma como los demás
+    assert menu["GUACAMOLE"]["precio"] == 25 and menu["GUACAMOLE"]["precio_apps"] == math.ceil(25 * (1 + pct / 100)) > 25
+
+
+def test_especial_frijoles_con_carne_y_queso(cliente):
+    m = {x["clave"]: x for x in cliente.get("/api/v2/menu?insumos=true", headers=MAESTRO).json()}["FRIJCYQ"]
+    assert m["nombre"] == "Frijoles con carne y queso" and m["precio"] == 40 and m["activo"]
+    assert m["insumos"] == {"carne": 0.025, "queso": 0.025}
+
+
+def test_para_llevar_en_caja_y_siempre_en_apps(cliente):
+    base = {"fecha": "2026-02-06", "hora": "14:00", "sucursal": "García", "items": [{"clave": "TAP", "cantidad": 1}]}
+    aqui = cliente.post("/api/v2/ventas", headers=MAESTRO, json={**base, "forma_pago": "Efectivo"}).json()
+    llevar = cliente.post("/api/v2/ventas", headers=MAESTRO, json={**base, "forma_pago": "Efectivo", "para_llevar": True}).json()
+    uber = cliente.post("/api/v2/ventas", headers=MAESTRO, json={**base, "forma_pago": "Uber"}).json()
+    assert (aqui["para_llevar"], llevar["para_llevar"], uber["para_llevar"]) == (False, True, True)

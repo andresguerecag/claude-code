@@ -753,6 +753,7 @@
         <button type="button" class="btn-fantasma btn-chico pos-envio-btn" id="pos-envio-btn">+ Cargo de envío</button>
         <div class="pos-desglose" id="pos-desglose" hidden></div>
         <div class="pos-total"><span>Total</span><b id="pos-total">$0.00</b></div>
+        <label class="pos-check pos-llevar"><input type="checkbox" id="pos-llevar"> <b>Para llevar</b> <span class="ayuda" id="pos-llevar-nota"></span></label>
         <div class="pos-formas" id="pos-formas"></div>
         <div class="aviso-apps" id="pos-aviso-apps" role="status" hidden></div>
         <div id="pos-efectivo" hidden>
@@ -1626,6 +1627,7 @@ function pintarFormas() {
     pintarFormas(); pintarOrden(); pintarPlatillos();
   }));
   document.getElementById('pos-efectivo').hidden = !esEfectivo(posForma);
+  pintarParaLlevar();
 }
 
 function totalOrden(forma = posForma) {
@@ -1719,6 +1721,16 @@ function cerrarOrden() {
 document.getElementById('pos-barra').addEventListener('click', abrirOrden);
 document.getElementById('pos-cerrar').addEventListener('click', cerrarOrden);
 document.getElementById('pos-fondo').addEventListener('click', cerrarOrden);
+// En apps siempre es para llevar (casilla marcada y fija).
+function pintarParaLlevar() {
+  const c = document.getElementById('pos-llevar'), apps = PLATAFORMAS_APPS.includes(posForma);
+  // al salir de apps vuelve a lo que la cajera tenía marcado
+  if (apps && c.dataset.auto !== '1') { c.dataset.manual = c.checked ? '1' : ''; c.checked = true; }
+  if (!apps && c.dataset.auto === '1') c.checked = c.dataset.manual === '1';
+  c.dataset.auto = apps ? '1' : '';
+  c.disabled = apps;
+  document.getElementById('pos-llevar-nota').textContent = apps ? `(pedido de ${posForma})` : '';
+}
 document.getElementById('pos-imprimir').addEventListener('change', e => guardarLocal('pos-imprimir', e.target.checked ? '1' : '0'));
 
 // --- cobro sin internet ---
@@ -1776,7 +1788,8 @@ function ventaLocal(payload) {
   const total = Math.round(items.reduce((a, i) => a + i.importe, 0) * 100) / 100;
   const recibido = payload.recibido != null ? Number(payload.recibido) : null;
   return { folio: 'SC-' + payload.id_local.slice(-4).toUpperCase(), fecha: payload.fecha, hora: payload.hora, sucursal: payload.sucursal,
-           forma_pago: payload.forma_pago, items, total, recibido, cambio: recibido != null ? recibido - total : null };
+           forma_pago: payload.forma_pago, items, total, recibido, cambio: recibido != null ? recibido - total : null,
+           para_llevar: !!payload.para_llevar || PLATAFORMAS_APPS.includes(payload.forma_pago) };
 }
 
 document.getElementById('pos-cobrar').addEventListener('click', async () => {
@@ -1790,9 +1803,11 @@ document.getElementById('pos-cobrar').addEventListener('click', async () => {
     items: [...posOrden.values()].map(l => ({ clave: l.clave, cantidad: l.cant, extras: l.extras })),
     recibido: esEfectivo(posForma) && recibido !== '' ? recibido : null,
     cargo_envio: cargoEnvio() || null,
+    para_llevar: document.getElementById('pos-llevar').checked,
   };
   const limpiarOrden = () => {
     posOrden.clear(); posForma = null;
+    document.getElementById('pos-llevar').checked = false; document.getElementById('pos-llevar').dataset.manual = '';
     document.getElementById('pos-recibido').value = '';
     document.getElementById('pos-envio').value = ''; document.getElementById('pos-envio-fila').hidden = true;
     document.getElementById('pos-envio-btn').hidden = false;
@@ -1942,6 +1957,8 @@ function partesTicket(items) {
   return partes;
 }
 const esParaLlevar = forma => PLATAFORMAS_APPS.includes(forma);
+// "PARA LLEVAR · Uber" en apps; "PARA LLEVAR" si la cajera lo marcó.
+const paraLlevarTexto = v => esParaLlevar(v.forma_pago) ? `PARA LLEVAR · ${v.forma_pago}` : v.para_llevar ? 'PARA LLEVAR' : '';
 function htmlTicket(v) {
   const piezas = v.items.filter(i => !i.es_extra && i.clave !== 'ENVIO').reduce((a, i) => a + i.cantidad, 0);
   return `<div class="hoja">
@@ -1950,7 +1967,7 @@ function htmlTicket(v) {
     <p class="c">Sucursal ${esc(v.sucursal)}</p>
     <div class="sep"></div>
     <div class="fila"><span>${esc(v.fecha)} ${esc(v.hora)}</span><span>Folio ${esc(v.folio)}</span></div>
-    ${esParaLlevar(v.forma_pago) ? `<p><b>PARA LLEVAR · ${esc(v.forma_pago)}</b></p>` : ''}
+    ${paraLlevarTexto(v) ? `<p><b>${esc(paraLlevarTexto(v))}</b></p>` : ''}
     <div class="sep"></div>
     <table>${partesTicket(v.items).map(p => `
       <tr><td class="q">${p.clave === 'ENVIO' ? '' : p.cantidad}</td><td>${esc(p.nombre)}</td><td class="r">${fmtMoneda(p.importe)}</td></tr>
@@ -1972,7 +1989,7 @@ function htmlComanda(v) {
   return `<div class="hoja comanda">
     <p class="grande">COMANDA · FOLIO ${esc(v.folio)}</p>
     <p class="c">${esc(v.hora)} · ${esc(v.sucursal)}</p>
-    ${esParaLlevar(v.forma_pago) ? `<p class="grande">PARA LLEVAR · ${esc(v.forma_pago)}</p>` : ''}
+    ${paraLlevarTexto(v) ? `<p class="grande">${esc(paraLlevarTexto(v))}</p>` : ''}
     <div class="sep"></div>
     <table>${partesTicket(v.items).filter(p => p.clave !== 'ENVIO').map(p => `
       <tr><td class="q">${p.cantidad}</td><td>${esc(p.nombre)}</td></tr>

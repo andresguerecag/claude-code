@@ -653,6 +653,7 @@ def v2_registrar_venta(request: Request, payload: dict = Body(...)):
         float(recibido) if recibido not in (None, "") else None,
         payload.get("id_local"),
         payload.get("cargo_envio") or None,
+        bool(payload.get("para_llevar")),
     )
 
 

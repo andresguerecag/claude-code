@@ -129,6 +129,8 @@ MENU_SUGERIDO = {
     "POZ500": ("Pozole y frijoles", "Pozole grande (500 g)", 100, None),
     "POZLITRO": ("Pozole y frijoles", "Pozole litro para llevar", 185, None),
     "FRIJOLES": ("Pozole y frijoles", "Frijoles charros (tazón)", 25, None),
+    # Especial: los frijoles de $25 con carne y queso (+$15).
+    "FRIJCYQ": ("Pozole y frijoles", "Frijoles con carne y queso", 40, None),
     "PROMO2ORDP": ("Promos", "2 órdenes de pastor y 2 aguas", 150, None),
     "REFCAMPGDE": ("Promos", "Campechana, charros y refresco", 160, None),
     "REFALBS": ("Promos", "Alambre, charros y refresco", 160, None),
@@ -144,7 +146,7 @@ MENU_SUGERIDO = {
     "EXTRACHAMP": ("Extras", "Champiñones", 15, None),
     "EXTRANOP": ("Extras", "Nopales", 15, None),
     "EXTRAQ": ("Extras", "Queso extra", 15, None),
-    "GUACAMOLE": ("Extras", "Guacamole", 25, 25),
+    "GUACAMOLE": ("Extras", "Guacamole", 25, None),
     # En la tabla de recetas pero no en la carta impresa: quedan fuera de venta.
     "PIRCH": ("Fuera del menú", "Mediana de arrachera", None, None),
     "PIRCHB": ("Fuera del menú", "Mediana de bistec con queso", None, None),
@@ -175,6 +177,7 @@ RECETAS_NUEVAS = {
     "ALACQ": {"carne": 0.12, "queso": 0.05, "tortillas": 7.0},
     "FUNA": {"carne": 0.12, "queso": 0.15, "tortillas": 7.0},
     "POZ500": {}, "POZLITRO": {}, "FRIJOLES": {},
+    "FRIJCYQ": {"carne": 0.025, "queso": 0.025},
     "PROMO2ORDP": {"pastor": 0.30, "tortillas": 10.0},
     "FUZETEA": {"refrescos": 1.0},
     "AGUACATE": {},
@@ -341,7 +344,7 @@ def _preparar_esquema(con) -> None:
         db.agregar_columna_pg(cur, "menu", "precio_plataforma", tipos["real"])
     # variante_de: la versión "con queso" apunta a su platillo base.
     # grupo: los extras de una venta apuntan a la línea de su platillo.
-    for tabla, col, tipo in (("menu", "variante_de", "TEXT"), ("venta_items", "grupo", "INTEGER")):
+    for tabla, col, tipo in (("menu", "variante_de", "TEXT"), ("venta_items", "grupo", "INTEGER"), ("ventas", "para_llevar", "INTEGER")):
         if isinstance(con, sqlite3.Connection):
             if col not in {fila[1] for fila in cur.execute(f"PRAGMA table_info({tabla})")}:
                 cur.execute(f"ALTER TABLE {tabla} ADD COLUMN {col} {tipo}")
@@ -463,6 +466,13 @@ def _ordenar_menu_existente(con) -> None:
     cur.execute("SELECT valor FROM ajustes WHERE clave = 'pct_plataforma'")
     if not cur.fetchone():
         cur.execute(_sql(con, "INSERT INTO ajustes (clave, valor) VALUES ('pct_plataforma', ?)"), (str(PCT_PLATAFORMA_INICIAL),))
+    # El guacamole se sembró con precio fijo de $25 en apps; debe subir con el
+    # extra de plataforma como los demás extras. Se corrige una sola vez (si
+    # después le ponen un precio de apps a mano, se respeta).
+    cur.execute("SELECT valor FROM ajustes WHERE clave = 'guacamole_apps_corregido'")
+    if not cur.fetchone():
+        cur.execute("UPDATE menu SET precio_plataforma = NULL WHERE clave = 'GUACAMOLE' AND precio_plataforma = 25")
+        cur.execute("INSERT INTO ajustes (clave, valor) VALUES ('guacamole_apps_corregido', '1')")
     cur.execute("SELECT valor FROM ajustes WHERE clave = 'variantes_sembradas'")
     if not cur.fetchone():
         for variante, base in VARIANTES_CON_QUESO.items():
@@ -663,7 +673,7 @@ def descuentos(forma: dict, bruto: float) -> dict:
 
 def registrar_venta(fecha: str, hora: str, sucursal: str, forma_pago: str,
                     items: list[dict], recibido: float | None = None, id_local: str | None = None,
-                    cargo_envio: float | None = None) -> dict:
+                    cargo_envio: float | None = None, para_llevar: bool = False) -> dict:
     """items: [{clave, cantidad}]. El precio y el nombre se toman del menu
     del servidor, nunca de lo que mande el navegador.
 
@@ -727,12 +737,16 @@ def registrar_venta(fecha: str, hora: str, sucursal: str, forma_pago: str,
     cur = con.cursor()
     cur.execute(_sql(con, "SELECT COALESCE(MAX(folio), 0) FROM ventas WHERE fecha = ? AND sucursal = ?"), (fecha, sucursal))
     folio = cur.fetchone()[0] + 1
-    insert = "INSERT INTO ventas (folio, fecha, hora, sucursal, forma_pago, total, recibido, estado, id_local) VALUES (?, ?, ?, ?, ?, ?, ?, 'pagada', ?)"
+    # Los pedidos de apps siempre son para llevar; en caja lo marca la cajera.
+    llevar = 1 if (para_llevar or forma_pago in PLATAFORMAS) else 0
+    insert = ("INSERT INTO ventas (folio, fecha, hora, sucursal, forma_pago, total, recibido, estado, id_local, para_llevar) "
+              "VALUES (?, ?, ?, ?, ?, ?, ?, 'pagada', ?, ?)")
+    valores = (folio, fecha, hora, sucursal, forma_pago, total, recibido, id_local, llevar)
     if isinstance(con, sqlite3.Connection):
-        cur.execute(insert, (folio, fecha, hora, sucursal, forma_pago, total, recibido, id_local))
+        cur.execute(insert, valores)
         venta_id = cur.lastrowid
     else:
-        cur.execute(_sql(con, insert) + " RETURNING id", (folio, fecha, hora, sucursal, forma_pago, total, recibido, id_local))
+        cur.execute(_sql(con, insert) + " RETURNING id", valores)
         venta_id = cur.fetchone()[0]
     for l in lineas:
         cur.execute(_sql(con, "INSERT INTO venta_items (venta_id, clave, nombre, cantidad, precio_unitario, importe, grupo) VALUES (?, ?, ?, ?, ?, ?, ?)"),
@@ -743,14 +757,15 @@ def registrar_venta(fecha: str, hora: str, sucursal: str, forma_pago: str,
 
 
 def obtener_venta(venta_id: int) -> dict | None:
-    filas = _consultar("SELECT id, folio, fecha, hora, sucursal, forma_pago, total, recibido, estado FROM ventas WHERE id = ?", (venta_id,))
+    filas = _consultar("SELECT id, folio, fecha, hora, sucursal, forma_pago, total, recibido, estado, para_llevar FROM ventas WHERE id = ?", (venta_id,))
     if not filas:
         return None
-    i, folio, fecha, hora, suc, forma, total, recibido, estado = filas[0]
+    i, folio, fecha, hora, suc, forma, total, recibido, estado, llevar = filas[0]
     items = _consultar("SELECT clave, nombre, cantidad, precio_unitario, importe, grupo FROM venta_items WHERE venta_id = ? ORDER BY id", (i,))
     pedida = _consultar("SELECT COUNT(*) FROM cancelaciones WHERE venta_id = ? AND estado = 'pendiente'", (i,))[0][0]
     return {
         "cancelacion_pendiente": bool(pedida),
+        "para_llevar": bool(llevar) or forma in PLATAFORMAS,
         "id": i, "folio": folio, "fecha": fecha, "hora": hora, "sucursal": suc, "forma_pago": forma,
         "total": total, "recibido": recibido,
         "cambio": round(recibido - total, 2) if recibido is not None else None, "estado": estado,
