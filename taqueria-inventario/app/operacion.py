@@ -145,14 +145,17 @@ def comparativo_del_dia(fecha: str, sucursal: str) -> dict | None:
 # --- resumen del dia (semaforo) ------------------------------------------------------
 
 def _sucursales_del_dia(fecha: str) -> list[str]:
+    """Las sucursales del catálogo, más cualquiera con datos ese día."""
+    from . import sucursales as catalogo
     de_conteos = [s for (s,) in _consultar("SELECT DISTINCT sucursal FROM conteos_inventario WHERE fecha = ?", (fecha,))]
     de_ventas = {v["sucursal"] for v in caja.listar_ventas(fecha)}
-    return sorted(set(de_conteos) | de_ventas | set(caja.sucursales()))
+    return sorted(set(de_conteos) | de_ventas | set(catalogo.nombres_activos()))
 
 
-def resumen_del_dia(fecha: str) -> dict:
+def resumen_del_dia(fecha: str, solo: str | None = None) -> dict:
+    """Con `solo`, únicamente esa sucursal (lo que ve un usuario de sucursal)."""
     sucursales = []
-    for suc in _sucursales_del_dia(fecha):
+    for suc in ([solo] if solo else _sucursales_del_dia(fecha)):
         corte = caja.corte_del_dia(fecha, suc)
         e = corte["efectivo"]
         if corte["num_ventas"] == 0:

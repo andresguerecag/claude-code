@@ -79,6 +79,22 @@ def agregar_salida_efectivo(fecha: str, sucursal: str, concepto: str, categoria:
     return nuevo_id
 
 
+def sucursal_de_salida(id_salida: int) -> str | None:
+    """A qué sucursal pertenece una salida (para no borrar las de otra)."""
+    if db.usando_postgres():
+        db.inicializar_tablas()
+        con = db.conectar()
+        with con.cursor() as cur:
+            cur.execute("SELECT sucursal FROM salidas_efectivo WHERE id = %s", (id_salida,))
+            fila = cur.fetchone()
+        con.close()
+    else:
+        con = _conectar_sqlite()
+        fila = con.execute("SELECT sucursal FROM salidas_efectivo WHERE id = ?", (id_salida,)).fetchone()
+        con.close()
+    return fila[0] if fila else None
+
+
 def eliminar_salida_efectivo(id_salida: int) -> None:
     if db.usando_postgres():
         db.inicializar_tablas()

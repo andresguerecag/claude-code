@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 
 _logger = logging.getLogger("uvicorn.error")
 
-from . import asesor_compras, caja, db, colchon, operacion, compras, dinero, exportar, historial, historial_dinero, pareto, reconciliacion, respaldo, resumen_ia, usuarios
+from . import asesor_compras, caja, db, colchon, operacion, compras, dinero, exportar, historial, historial_dinero, pareto, reconciliacion, respaldo, resumen_ia, sucursales, usuarios
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -473,6 +473,23 @@ def ver_pareto(desde: str | None = None, hasta: str | None = None, sucursal: str
 
 # --- Versión 2: caja, corte del día, cuentas y Quicken -------------------------
 
+def _sucursal_para(request: Request, pedida: str | None) -> str:
+    """La sucursal con la que trabaja esta petición. Un usuario de sucursal
+    SIEMPRE usa la suya (aunque pida otra): así no puede leer ni escribir
+    datos de otra sucursal. El dueño elige, pero solo del catálogo."""
+    u = request.state.usuario
+    if u.get("rol") != "dueno":
+        if not u.get("sucursal"):
+            raise HTTPException(status_code=403, detail="Tu usuario no tiene sucursal asignada. Pide al dueño que te la asigne en Sistema → Usuarios.")
+        return u["sucursal"]
+    pedida = (pedida or "").strip()
+    if not pedida:
+        raise HTTPException(status_code=400, detail="Elige la sucursal.")
+    if not sucursales.existe(pedida, solo_activas=False):
+        raise HTTPException(status_code=400, detail=f"La sucursal «{pedida}» no está dada de alta. Agrégala en Sistema → Sucursales.")
+    return pedida
+
+
 def _valor_error(fn, *args, **kwargs):
     try:
         return fn(*args, **kwargs)
@@ -559,8 +576,8 @@ def v2_guardar_liquidacion(payload: dict = Body(...)):
 @app.post("/api/v2/ventas")
 def v2_registrar_venta(request: Request, payload: dict = Body(...)):
     recibido = payload.get("recibido")
-    # Un usuario ligado a una sucursal siempre cobra en la suya.
-    sucursal = request.state.usuario.get("sucursal") or str(payload.get("sucursal", ""))
+    # Un usuario de sucursal siempre cobra en la suya.
+    sucursal = _sucursal_para(request, payload.get("sucursal"))
     return _valor_error(
         caja.registrar_venta,
         str(payload.get("fecha", "")), str(payload.get("hora", "")), sucursal,
@@ -571,33 +588,64 @@ def v2_registrar_venta(request: Request, payload: dict = Body(...)):
 
 
 @app.get("/api/v2/ventas")
-def v2_listar_ventas(fecha: str, sucursal: str | None = None):
-    return caja.listar_ventas(fecha, sucursal or None)
+def v2_listar_ventas(request: Request, fecha: str, sucursal: str | None = None):
+    return caja.listar_ventas(fecha, _sucursal_para(request, sucursal))
 
 
 @app.post("/api/v2/ventas/{venta_id}/cancelar")
-def v2_cancelar_venta(venta_id: int):
+def v2_cancelar_venta(request: Request, venta_id: int):
+    venta = caja.obtener_venta(venta_id)
+    if venta is None or venta["sucursal"] != _sucursal_para(request, venta["sucursal"]):
+        raise HTTPException(status_code=404, detail="Esa venta no existe en tu sucursal.")
     caja.cancelar_venta(venta_id)
     return {"ok": True}
 
 
 @app.get("/api/v2/sucursales")
-def v2_sucursales():
-    return caja.sucursales()
+def v2_sucursales(request: Request):
+    """Las sucursales con las que puede trabajar este usuario."""
+    u = request.state.usuario
+    if u.get("rol") != "dueno":
+        return [u["sucursal"]] if u.get("sucursal") else []
+    return sucursales.nombres_activos()
+
+
+@app.get("/api/sucursales")
+def listar_sucursales():
+    return sucursales.listar(incluir_inactivas=True)
+
+
+@app.post("/api/sucursales")
+def crear_sucursal(payload: dict = Body(...)):
+    _valor_error(sucursales.crear, str(payload.get("nombre", "")))
+    return sucursales.listar(incluir_inactivas=True)
+
+
+@app.post("/api/sucursales/{nombre}")
+def editar_sucursal(nombre: str, payload: dict = Body(...)):
+    movidos = {}
+    if payload.get("nuevo_nombre") not in (None, ""):
+        movidos = _valor_error(sucursales.renombrar, nombre, str(payload["nuevo_nombre"]))
+        nombre = " ".join(str(payload["nuevo_nombre"]).split())
+    if "activa" in payload:
+        sucursales.activar(nombre, bool(payload["activa"]))
+    return {"sucursales": sucursales.listar(incluir_inactivas=True), "movidos": movidos}
 
 
 @app.get("/api/v2/corte")
-def v2_corte(fecha: str, sucursal: str):
+def v2_corte(request: Request, fecha: str, sucursal: str | None = None):
+    sucursal = _sucursal_para(request, sucursal)
     return caja.corte_del_dia(fecha, sucursal)
 
 
 @app.post("/api/v2/corte")
-def v2_guardar_conteo(payload: dict = Body(...)):
+def v2_guardar_conteo(request: Request, payload: dict = Body(...)):
     contado = payload.get("efectivo_contado")
-    if not payload.get("fecha") or not payload.get("sucursal") or contado in (None, ""):
-        raise HTTPException(status_code=400, detail="Falta fecha, sucursal o efectivo contado.")
-    caja.guardar_conteo_efectivo(payload["fecha"], payload["sucursal"], float(contado), str(payload.get("notas") or ""))
-    return caja.corte_del_dia(payload["fecha"], payload["sucursal"])
+    sucursal = _sucursal_para(request, payload.get("sucursal"))
+    if not payload.get("fecha") or contado in (None, ""):
+        raise HTTPException(status_code=400, detail="Falta fecha o efectivo contado.")
+    caja.guardar_conteo_efectivo(payload["fecha"], sucursal, float(contado), str(payload.get("notas") or ""))
+    return caja.corte_del_dia(payload["fecha"], sucursal)
 
 
 @app.post("/api/v2/inventario")
@@ -622,8 +670,8 @@ async def v2_inventario(formato_corte: UploadFile = File(...), fecha: str = Form
 
 
 @app.get("/api/v2/inventario-dia")
-def v2_inventario_dia(request: Request, fecha: str, sucursal: str):
-    sucursal = request.state.usuario.get("sucursal") or sucursal
+def v2_inventario_dia(request: Request, fecha: str, sucursal: str | None = None):
+    sucursal = _sucursal_para(request, sucursal)
     conteo = operacion.conteo_del_dia(fecha, sucursal)
     comp = operacion.comparativo_del_dia(fecha, sucursal)
     conteo["comparativo"] = comp["comparativo"] if comp else None
@@ -633,17 +681,21 @@ def v2_inventario_dia(request: Request, fecha: str, sucursal: str):
 
 @app.post("/api/v2/inventario-dia")
 def v2_guardar_inventario_dia(request: Request, payload: dict = Body(...)):
-    sucursal = request.state.usuario.get("sucursal") or str(payload.get("sucursal", "")).strip()
+    sucursal = _sucursal_para(request, payload.get("sucursal"))
     fecha = str(payload.get("fecha", ""))
-    if not fecha or not sucursal:
-        raise HTTPException(status_code=400, detail="Falta fecha o sucursal.")
+    if not fecha:
+        raise HTTPException(status_code=400, detail="Falta la fecha.")
     _valor_error(operacion.guardar_conteo, fecha, sucursal, payload.get("productos") or [])
     return v2_inventario_dia(request, fecha, sucursal)
 
 
 @app.get("/api/v2/resumen-dia")
-def v2_resumen_dia(fecha: str):
-    return operacion.resumen_del_dia(fecha)
+def v2_resumen_dia(request: Request, fecha: str):
+    """El dueño ve todas las sucursales; un usuario de sucursal, solo la suya."""
+    u = request.state.usuario
+    if u.get("rol") == "dueno":
+        return operacion.resumen_del_dia(fecha)
+    return operacion.resumen_del_dia(fecha, solo=_sucursal_para(request, None))
 
 
 @app.get("/api/v2/categorias-gasto")
@@ -652,15 +704,15 @@ def v2_categorias_gasto():
 
 
 @app.get("/api/v2/salidas")
-def v2_salidas(request: Request, fecha: str, sucursal: str):
+def v2_salidas(request: Request, fecha: str, sucursal: str | None = None):
     """Salidas de efectivo de un día (las mismas que descuenta el corte)."""
-    sucursal = request.state.usuario.get("sucursal") or sucursal
+    sucursal = _sucursal_para(request, sucursal)
     return colchon.listar_salidas_efectivo(sucursal, fecha)
 
 
 @app.post("/api/v2/salidas")
 def v2_registrar_salida(request: Request, payload: dict = Body(...)):
-    sucursal = request.state.usuario.get("sucursal") or str(payload.get("sucursal", "")).strip()
+    sucursal = _sucursal_para(request, payload.get("sucursal"))
     fecha = str(payload.get("fecha", ""))
     concepto = str(payload.get("concepto", "")).strip()
     categoria = str(payload.get("categoria", "")).strip()
@@ -674,7 +726,10 @@ def v2_registrar_salida(request: Request, payload: dict = Body(...)):
 
 
 @app.delete("/api/v2/salidas/{id_salida}")
-def v2_borrar_salida(id_salida: int):
+def v2_borrar_salida(request: Request, id_salida: int):
+    suc = colchon.sucursal_de_salida(id_salida)
+    if suc is None or suc != _sucursal_para(request, suc):
+        raise HTTPException(status_code=404, detail="Esa salida no existe en tu sucursal.")
     colchon.eliminar_salida_efectivo(id_salida)
     return {"ok": True}
 

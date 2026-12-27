@@ -118,22 +118,37 @@ def listar() -> list[dict]:
             for u, n, r, s, a in filas]
 
 
+def _sucursal_valida(rol: str, sucursal: str | None) -> str | None:
+    """Sucursal / Caja: obligatoria y del catálogo. Dueño: ninguna (ve todas)."""
+    if rol == "dueno":
+        return None
+    from . import sucursales
+    sucursal = (sucursal or "").strip()
+    if not sucursal:
+        raise ValueError("Elige la sucursal de este usuario.")
+    if not sucursales.existe(sucursal):
+        raise ValueError(f"La sucursal «{sucursal}» no está dada de alta o está desactivada.")
+    return sucursal
+
+
 def crear(usuario: str, nombre: str, rol: str, sucursal: str | None, password: str) -> None:
     usuario = usuario.strip().lower()
     _validar(usuario, nombre, rol)
+    sucursal = _sucursal_valida(rol, sucursal)
     if len(password) < 6:
         raise ValueError("La contraseña debe tener al menos 6 caracteres.")
     if _consultar("SELECT 1 FROM usuarios WHERE usuario = ?", (usuario,)):
         raise ValueError(f"Ya existe el usuario {usuario}.")
     sal = secrets.token_hex(16)
     _ejecutar("INSERT INTO usuarios (usuario, nombre, rol, sucursal, hash, sal, activo) VALUES (?, ?, ?, ?, ?, ?, 1)",
-              (usuario, nombre.strip(), rol, (sucursal or "").strip() or None, _hash(password, sal), sal))
+              (usuario, nombre.strip(), rol, sucursal, _hash(password, sal), sal))
 
 
 def actualizar(usuario: str, nombre: str, rol: str, sucursal: str | None, activo: bool) -> None:
     _validar(usuario, nombre, rol)
+    sucursal = _sucursal_valida(rol, sucursal)
     _ejecutar("UPDATE usuarios SET nombre = ?, rol = ?, sucursal = ?, activo = ? WHERE usuario = ?",
-              (nombre.strip(), rol, (sucursal or "").strip() or None, 1 if activo else 0, usuario))
+              (nombre.strip(), rol, sucursal, 1 if activo else 0, usuario))
 
 
 def cambiar_password(usuario: str, password: str) -> None:

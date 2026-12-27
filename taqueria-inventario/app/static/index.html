@@ -315,6 +315,8 @@
   .encabezado-acciones { display: flex; align-items: flex-end; gap: 12px; }
   .logo-movil { display: none; }
   .v2-sucursal label { margin-bottom: 4px; }
+  .v2-sucursal select { width: 220px; }
+  .v2-sucursal select:disabled { opacity: 1; background: var(--superficie-2); color: var(--texto); font-weight: 600; cursor: default; appearance: none; -webkit-appearance: none; }
   .btn-ayuda {
     width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--borde-fuerte); background: var(--superficie);
     color: var(--texto); font-size: 1rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
@@ -438,7 +440,7 @@
     .ayuda-envoltura { order: 2; }
     .v2-sucursal { order: 3; flex: 1 0 100%; flex-direction: row; align-items: center; gap: 8px; }
     .v2-sucursal label { margin: 0; white-space: nowrap; }
-    .v2-sucursal input { width: 100%; min-height: 34px; padding: 6px 10px; }
+    .v2-sucursal input, .v2-sucursal select { width: 100%; min-height: 34px; padding: 6px 10px; }
 
     .barra-inferior {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 35;
@@ -576,8 +578,9 @@
   </nav>
   <p class="menu-grupo" data-roles="dueno">Sistema</p>
   <nav class="sub-v2" aria-label="Sistema" data-grupo="Sistema" data-roles="dueno">
-    <button data-panel="v2-respaldo">Respaldo</button>
+    <button data-panel="v2-sucursales">Sucursales</button>
     <button data-panel="v2-usuarios">Usuarios</button>
+    <button data-panel="v2-respaldo">Respaldo</button>
   </nav>
   <div class="lateral-pie"><span class="yo" id="yo-nombre"></span></div>
 </aside>
@@ -598,8 +601,9 @@
   <button data-panel="v2-liquidaciones">Liquidaciones</button>
   <button data-panel="v2-pareto">80/20 de insumos</button>
   <p class="menu-grupo">Sistema</p>
-  <button data-panel="v2-respaldo">Respaldo</button>
+  <button data-panel="v2-sucursales">Sucursales</button>
   <button data-panel="v2-usuarios">Usuarios</button>
+  <button data-panel="v2-respaldo">Respaldo</button>
   <p class="hoja-yo" id="hoja-yo"></p>
 </div>
 
@@ -614,8 +618,7 @@
     <div class="encabezado-acciones">
       <div class="v2-sucursal">
         <label for="v2-sucursal">Sucursal</label>
-        <input type="text" id="v2-sucursal" list="v2-sucursales" placeholder="Ej. Santa" autocomplete="off">
-        <datalist id="v2-sucursales"></datalist>
+        <select id="v2-sucursal" aria-label="Sucursal"><option value="">Cargando…</option></select>
       </div>
       <div class="ayuda-envoltura">
         <button class="btn-ayuda" id="btn-ayuda" aria-label="Ayuda: recorrido guiado" aria-haspopup="menu" aria-expanded="false">?</button>
@@ -702,7 +705,7 @@
     <div class="filtros">
       <div><label>Desde</label><input type="date" id="cuentas-desde"></div>
       <div><label>Hasta</label><input type="date" id="cuentas-hasta"></div>
-      <div><label>Sucursal</label><input type="text" id="cuentas-sucursal" list="v2-sucursales" placeholder="Todas"></div>
+      <div><label for="cuentas-sucursal">Sucursal</label><select id="cuentas-sucursal" data-sucursales="Todas"></select></div>
     </div>
     <div id="cuentas-resultado"></div>
     <h3>Comisiones, retenciones y día de depósito</h3>
@@ -748,7 +751,7 @@
   <div class="filtros" id="pareto-filtros">
     <div>
       <label>Sucursal</label>
-      <input type="text" id="pareto-sucursal" placeholder="Todas">
+      <select id="pareto-sucursal" data-sucursales="Todas" aria-label="Sucursal"></select>
     </div>
     <div>
       <label>Desde</label>
@@ -778,13 +781,26 @@
   <a class="btn-fantasma btn-chico" href="/api/v2/respaldo.xlsx" download>Descargar respaldo ahora</a>
   </div>
 
+  <!-- ---- Sucursales ---- -->
+  <div class="panel-v2" id="v2-sucursales" hidden>
+    <p class="subtitulo">La lista oficial de sucursales. Ya nadie escribe la sucursal a mano: los usuarios de sucursal trabajan siempre en la suya, y el dueño elige de esta lista. Renombrar cambia el nombre en todos los datos; si eliges un nombre que ya existe, junta las dos sucursales.</p>
+    <div class="tabla-scroll"><table><thead><tr><th>Sucursal</th><th>Usuarios</th><th>Activa</th><th></th></tr></thead>
+    <tbody id="sucursales-tabla"></tbody></table></div>
+    <h3>Agregar sucursal</h3>
+    <form class="filtros" id="sucursal-form">
+      <div class="crece"><label for="sucursal-nueva">Nombre</label><input type="text" id="sucursal-nueva" placeholder="Ej. Apodaca" required style="width:100%"></div>
+      <button class="btn-naranja" type="submit">Agregar</button>
+    </form>
+    <p class="subtitulo" id="sucursales-mensaje" role="status"></p>
+  </div>
+
   <!-- ---- Usuarios ---- -->
   <div class="panel-v2" id="v2-usuarios" hidden>
     <div class="perfiles">
       <div class="perfil"><b>Dueño</b><span>Acceso total: Operación, Administración y Sistema.</span></div>
       <div class="perfil"><b>Sucursal / Caja</b><span>Solo Operación: resumen del día, caja, corte e inventario del día.</span></div>
     </div>
-    <p class="subtitulo">Si a alguien se le pone sucursal, siempre trabaja en esa sucursal. El acceso maestro (el usuario y contraseña del servidor) siempre funciona, aunque se borren todos los usuarios. Para cambiar de usuario en una computadora hay que cerrar el navegador por completo.</p>
+    <p class="subtitulo">Un usuario de <b>Sucursal / Caja</b> tiene que tener sucursal: todo lo que registra cae ahí y no puede ver las demás. El <b>Dueño</b> ve todas. El acceso maestro (el usuario y contraseña del servidor) siempre funciona, aunque se borren todos los usuarios. Para cambiar de usuario en una computadora hay que cerrar el navegador por completo.</p>
     <div class="tabla-scroll"><table><thead><tr><th>Usuario</th><th>Nombre</th><th>Perfil</th><th>Sucursal</th><th>Activo</th><th></th></tr></thead>
     <tbody id="usuarios-tabla"></tbody></table></div>
     <h3>Nuevo usuario</h3>
@@ -792,7 +808,7 @@
       <div><label for="nu-usuario">Usuario</label><input type="text" id="nu-usuario" placeholder="Ej. lupita" autocomplete="off"></div>
       <div><label for="nu-nombre">Nombre</label><input type="text" id="nu-nombre" placeholder="Ej. Lupita Pérez"></div>
       <div><label for="nu-rol">Perfil</label><select id="nu-rol"></select></div>
-      <div><label for="nu-sucursal">Sucursal (opcional)</label><input type="text" id="nu-sucursal" list="v2-sucursales" placeholder="Todas"></div>
+      <div><label for="nu-sucursal">Sucursal</label><select id="nu-sucursal" data-sucursales="Elige…"></select></div>
       <div><label for="nu-password">Contraseña</label><input type="text" id="nu-password" placeholder="mínimo 6 caracteres" autocomplete="off"></div>
       <button class="btn-naranja" id="nu-crear">Crear usuario</button>
     </div>
@@ -1200,7 +1216,7 @@ const CARGAR_PANEL = {
   'v2-caja': cargarCaja, 'v2-corte': cargarCorte, 'v2-cuentas': cargarCuentas,
   'v2-menu': cargarMenuAdmin, 'v2-pareto': cargarPareto, 'v2-respaldo': pintarRespaldo,
   'v2-usuarios': cargarUsuarios, 'v2-resumen': cargarResumen, 'v2-inventario': cargarInventarioDia,
-  'v2-liquidaciones': cargarLiquidaciones,
+  'v2-liquidaciones': cargarLiquidaciones, 'v2-sucursales': cargarSucursalesAdmin,
 };
 function panelPermitido(id) {
   const b = document.querySelector(`.lateral [data-panel="${id}"]`);
@@ -1253,18 +1269,34 @@ document.getElementById('btn-mas').addEventListener('click', () => {
 document.getElementById('hoja-fondo').addEventListener('click', cerrarHojaMas);
 
 // --- sucursal de esta computadora ---
+// La sucursal se elige de la lista oficial (Sistema → Sucursales), nunca se
+// escribe. Un usuario de sucursal tiene la suya fija; el dueño elige y la
+// computadora la recuerda.
 const inputSucursalV2 = document.getElementById('v2-sucursal');
-inputSucursalV2.value = leerLocal('v2-sucursal') || '';
+let sucursalesV2 = [];
 inputSucursalV2.addEventListener('change', () => {
-  guardarLocal('v2-sucursal', inputSucursalV2.value.trim());
+  guardarLocal('v2-sucursal', inputSucursalV2.value);
   CARGAR_PANEL[panelActualV2()]();
 });
-function sucursalV2() { return inputSucursalV2.value.trim(); }
+function sucursalV2() { return inputSucursalV2.value; }
+function opcionesSucursal(seleccionada, vacio) {
+  return (vacio ? `<option value="">${esc(vacio)}</option>` : '') +
+    sucursalesV2.map(s => `<option value="${esc(s)}" ${s === seleccionada ? 'selected' : ''}>${esc(s)}</option>`).join('');
+}
 async function cargarSucursalesV2() {
-  try {
-    const lista = await pedirJSON('/api/v2/sucursales');
-    document.getElementById('v2-sucursales').innerHTML = lista.map(s => `<option value="${esc(s)}">`).join('');
-  } catch {}
+  try { sucursalesV2 = await pedirJSON('/api/v2/sucursales'); } catch { return; }
+  const actual = inputSucursalV2.value || leerLocal('v2-sucursal') || '';
+  inputSucursalV2.innerHTML = sucursalesV2.length ? opcionesSucursal(actual) : '<option value="">Sin sucursal asignada</option>';
+  inputSucursalV2.value = sucursalesV2.includes(actual) ? actual : (sucursalesV2[0] || '');
+  inputSucursalV2.disabled = yo.rol !== 'dueno' || sucursalesV2.length < 2;
+  inputSucursalV2.title = yo.rol !== 'dueno' ? 'Tu usuario trabaja siempre en esta sucursal' : '';
+  // filtros de las demás pantallas (Todas / Elige… + el catálogo)
+  document.querySelectorAll('select[data-sucursales]').forEach(sel => {
+    if (sel.id === 'nu-sucursal') return;
+    const valor = sel.value;
+    sel.innerHTML = opcionesSucursal(valor, sel.dataset.sucursales);
+    sel.value = sucursalesV2.includes(valor) ? valor : '';
+  });
 }
 
 // --- caja ---
@@ -1750,7 +1782,7 @@ async function cargarResumen() {
       </div>
     </article>`).join('')}</div>`;
   box.querySelectorAll('button[data-ir]').forEach(b => b.addEventListener('click', () => {
-    if (!inputSucursalV2.readOnly) inputSucursalV2.value = b.dataset.suc;
+    if (!inputSucursalV2.disabled && sucursalesV2.includes(b.dataset.suc)) { inputSucursalV2.value = b.dataset.suc; guardarLocal('v2-sucursal', b.dataset.suc); }
     document.getElementById('corte-fecha').value = inputFecha.value;
     document.getElementById('invdia-fecha').value = inputFecha.value;
     mostrarPanelV2(b.dataset.ir);
@@ -1846,7 +1878,7 @@ async function cargarCuentas() {
   const desde = document.getElementById('cuentas-desde'), hasta = document.getElementById('cuentas-hasta');
   if (!desde.value) desde.value = lunesDeEstaSemana();
   if (!hasta.value) hasta.value = hoyLocal();
-  const suc = document.getElementById('cuentas-sucursal').value.trim();
+  const suc = document.getElementById('cuentas-sucursal').value;
   const box = document.getElementById('cuentas-resultado');
   let r, formas;
   try {
@@ -3493,14 +3525,15 @@ async function cargarUsuarios() {
   const tbody = document.getElementById('usuarios-tabla');
   const opcionesRol = sel => Object.entries(yo.roles || {}).map(([k, v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
   document.getElementById('nu-rol').innerHTML = opcionesRol('sucursal');
-  cargarSucursalesV2();
+  await cargarSucursalesV2();
+  actualizarSucursalNuevo();
   let lista;
   try { lista = await pedirJSON('/api/usuarios'); } catch (err) { tbody.innerHTML = `<tr><td colspan="6">${esc(err.message)}</td></tr>`; return; }
   tbody.innerHTML = lista.map(u => `<tr data-usuario="${esc(u.usuario)}">
     <td>${esc(u.usuario)}</td>
     <td><input type="text" data-campo="nombre" value="${esc(u.nombre)}"></td>
     <td><select data-campo="rol">${opcionesRol(u.rol)}</select></td>
-    <td><input type="text" data-campo="sucursal" list="v2-sucursales" value="${esc(u.sucursal)}" placeholder="Todas"></td>
+    <td><select data-campo="sucursal" aria-label="Sucursal de ${esc(u.usuario)}" ${u.rol === 'dueno' ? 'disabled' : ''}>${opcionesSucursal(u.rol === 'dueno' ? '' : u.sucursal, u.rol === 'dueno' ? 'Todas' : 'Elige…')}</select></td>
     <td><input type="checkbox" data-campo="activo" ${u.activo ? 'checked' : ''}></td>
     <td style="white-space:nowrap">
       <button class="btn-fantasma btn-chico" data-accion="guardar">Guardar</button>
@@ -3508,6 +3541,13 @@ async function cargarUsuarios() {
       <button class="btn-peligro" data-accion="borrar">Borrar</button>
     </td></tr>`).join('') || '<tr><td colspan="6">Todavía no hay usuarios. Crea el primero abajo.</td></tr>';
   const mensaje = document.getElementById('usuarios-mensaje');
+  tbody.querySelectorAll('tr[data-usuario]').forEach(tr => {
+    const rol = tr.querySelector('[data-campo="rol"]'), suc = tr.querySelector('[data-campo="sucursal"]');
+    rol.addEventListener('change', () => {
+      suc.disabled = rol.value === 'dueno';
+      suc.innerHTML = opcionesSucursal(rol.value === 'dueno' ? '' : suc.value, rol.value === 'dueno' ? 'Todas' : 'Elige…');
+    });
+  });
   tbody.querySelectorAll('tr[data-usuario]').forEach(tr => tr.querySelectorAll('button').forEach(b => b.addEventListener('click', async () => {
     const usuario = tr.dataset.usuario;
     const campo = n => tr.querySelector(`[data-campo="${n}"]`);
@@ -3530,13 +3570,65 @@ async function cargarUsuarios() {
     } catch (err) { mensaje.innerHTML = `<span class="dif-mal">${esc(err.message)}</span>`; }
   })));
 }
+// --- sucursales (catálogo) ---
+async function cargarSucursalesAdmin() {
+  const tbody = document.getElementById('sucursales-tabla');
+  let lista, usuariosLista = [];
+  try { [lista, usuariosLista] = await Promise.all([pedirJSON('/api/sucursales'), pedirJSON('/api/usuarios')]); }
+  catch (err) { tbody.innerHTML = `<tr><td colspan="4">${esc(err.message)}</td></tr>`; return; }
+  const cuenta = n => usuariosLista.filter(u => u.sucursal === n).length;
+  tbody.innerHTML = lista.map(x => `<tr data-sucursal="${esc(x.nombre)}" class="${x.activa ? '' : 'inactivo'}">
+    <td><b>${esc(x.nombre)}</b></td><td>${cuenta(x.nombre)}</td>
+    <td><input type="checkbox" data-campo="activa" ${x.activa ? 'checked' : ''} aria-label="${esc(x.nombre)} activa"></td>
+    <td><button class="btn-fantasma btn-chico" data-accion="renombrar">Renombrar</button></td>
+  </tr>`).join('') || '<tr><td colspan="4">Todavía no hay sucursales.</td></tr>';
+  const mensaje = document.getElementById('sucursales-mensaje');
+  tbody.querySelectorAll('tr[data-sucursal]').forEach(tr => {
+    const nombre = tr.dataset.sucursal;
+    tr.querySelector('[data-campo="activa"]').addEventListener('change', async ev => {
+      try {
+        await postJSON(`/api/sucursales/${encodeURIComponent(nombre)}`, { activa: ev.target.checked });
+        mensaje.innerHTML = `<span class="dif-ok">✓ ${esc(nombre)} ${ev.target.checked ? 'activada' : 'desactivada'}</span>`;
+        await cargarSucursalesV2(); cargarSucursalesAdmin();
+      } catch (err) { mensaje.innerHTML = `<span class="dif-mal">${esc(err.message)}</span>`; }
+    });
+    tr.querySelector('[data-accion="renombrar"]').addEventListener('click', async () => {
+      const nuevo = prompt(`Nuevo nombre para «${nombre}» (si ya existe, se juntan las dos):`, nombre);
+      if (!nuevo || nuevo.trim() === nombre) return;
+      try {
+        const r = await postJSON(`/api/sucursales/${encodeURIComponent(nombre)}`, { nuevo_nombre: nuevo });
+        const total = Object.values(r.movidos || {}).reduce((a, n) => a + n, 0);
+        mensaje.innerHTML = `<span class="dif-ok">✓ «${esc(nombre)}» ahora es «${esc(nuevo.trim())}» (${total} registro${total === 1 ? '' : 's'} actualizado${total === 1 ? '' : 's'})</span>`;
+        if (sucursalV2() === nombre) guardarLocal('v2-sucursal', nuevo.trim());
+        await cargarSucursalesV2(); cargarSucursalesAdmin();
+      } catch (err) { mensaje.innerHTML = `<span class="dif-mal">${esc(err.message)}</span>`; }
+    });
+  });
+}
+document.getElementById('sucursal-form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const input = document.getElementById('sucursal-nueva'), mensaje = document.getElementById('sucursales-mensaje');
+  try {
+    await postJSON('/api/sucursales', { nombre: input.value });
+    mensaje.innerHTML = `<span class="dif-ok">✓ Sucursal «${esc(input.value.trim())}» agregada</span>`;
+    input.value = '';
+    await cargarSucursalesV2(); cargarSucursalesAdmin();
+  } catch (err) { mensaje.innerHTML = `<span class="dif-mal">${esc(err.message)}</span>`; }
+});
+
+function actualizarSucursalNuevo() {
+  const esDueno = document.getElementById('nu-rol').value === 'dueno', sel = document.getElementById('nu-sucursal');
+  sel.disabled = esDueno;
+  sel.innerHTML = opcionesSucursal(esDueno ? '' : sel.value, esDueno ? 'Todas' : 'Elige…');
+}
+document.getElementById('nu-rol').addEventListener('change', actualizarSucursalNuevo);
 document.getElementById('nu-crear').addEventListener('click', async () => {
   const v = id => document.getElementById(id).value;
   const mensaje = document.getElementById('usuarios-mensaje');
   try {
     await postJSON('/api/usuarios', { usuario: v('nu-usuario'), nombre: v('nu-nombre'), rol: v('nu-rol'), sucursal: v('nu-sucursal'), password: v('nu-password') });
     mensaje.innerHTML = `<span class="dif-ok">✓ Usuario ${esc(v('nu-usuario'))} creado</span>`;
-    for (const id of ['nu-usuario', 'nu-nombre', 'nu-sucursal', 'nu-password']) document.getElementById(id).value = '';
+    for (const id of ['nu-usuario', 'nu-nombre', 'nu-password']) document.getElementById(id).value = '';
     cargarUsuarios();
   } catch (err) { mensaje.innerHTML = `<span class="dif-mal">${esc(err.message)}</span>`; }
 });
@@ -3550,8 +3642,8 @@ const TOURS = {
   general: [
     { sel: ['.lateral .sub-v2', '.barra-inferior'], titulo: 'El menú',
       texto: 'Todas las secciones están aquí, agrupadas en Operación, Administración y Sistema. En celular, el menú está abajo; lo demás vive en "Más".' },
-    { sel: ['#v2-sucursal'], titulo: 'La sucursal de esta computadora',
-      texto: 'Lo que se cobra y se cuenta se guarda en esta sucursal. Se escribe una sola vez por computadora.' },
+    { sel: ['#v2-sucursal'], titulo: 'La sucursal',
+      texto: 'Si tu usuario es de una sucursal, aquí aparece fija: todo lo que cobres y cuentes cae ahí. El dueño elige cuál revisar.' },
     { sel: ['.lateral [data-panel="v2-caja"]', '.barra-inferior [data-panel="v2-caja"]'], titulo: 'Caja',
       texto: 'Para cobrar: eliges los platillos, la forma de pago y cobras. Imprime el ticket del cliente y la comanda.' },
     { sel: ['.lateral [data-panel="v2-corte"]', '.barra-inferior [data-panel="v2-corte"]'], titulo: 'Corte del día',
@@ -3752,7 +3844,7 @@ async function iniciar() {
   document.getElementById('hoja-yo').textContent = quien;
   // Cada perfil ve solo sus grupos del menú (Sucursal / Caja: solo Operación).
   document.querySelectorAll('[data-roles]').forEach(el => { el.hidden = !el.dataset.roles.split(',').includes(yo.rol); });
-  if (yo.sucursal) { inputSucursalV2.value = yo.sucursal; inputSucursalV2.readOnly = true; }
+  await cargarSucursalesV2();
   if (ROLES_ADMIN.includes(yo.rol)) respaldoAutomatico();
   mostrarVista('vista-v2');
   mostrarPanelV2(panelInicio());
