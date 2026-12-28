@@ -775,30 +775,55 @@ def registrar_venta(fecha: str, hora: str, sucursal: str, forma_pago: str,
     return obtener_venta(venta_id)
 
 
+_COLS_VENTA = "id, folio, fecha, hora, sucursal, forma_pago, total, recibido, estado, para_llevar"
+
+
+def _ventas_donde(condicion: str, params: tuple) -> list[dict]:
+    """Las ventas que cumplen `condicion` (sobre la tabla ventas) con sus
+    platillos y si tienen cancelación pedida: tres consultas en UNA sola
+    conexión, se traiga una venta o todas las del día. (Antes eran tres
+    consultas y tres conexiones POR venta: con muchas ventas el resumen del
+    día tardaba más de un minuto.)"""
+    con = _conectar()
+    try:
+        cur = con.cursor()
+        cur.execute(_sql(con, f"SELECT {_COLS_VENTA} FROM ventas WHERE {condicion} ORDER BY id DESC"), params)
+        ventas = cur.fetchall()
+        if not ventas:
+            return []
+        sub = f"SELECT id FROM ventas WHERE {condicion}"
+        cur.execute(_sql(con, f"SELECT venta_id, clave, nombre, cantidad, precio_unitario, importe, grupo FROM venta_items "
+                              f"WHERE venta_id IN ({sub}) ORDER BY id"), params)
+        items: dict[int, list] = {}
+        for venta_id, *fila in cur.fetchall():
+            items.setdefault(venta_id, []).append(fila)
+        cur.execute(_sql(con, f"SELECT DISTINCT venta_id FROM cancelaciones WHERE estado = 'pendiente' AND venta_id IN ({sub})"), params)
+        pedidas = {v for (v,) in cur.fetchall()}
+    finally:
+        con.close()
+    salida = []
+    for i, folio, fecha, hora, suc, forma, total, recibido, estado, llevar in ventas:
+        salida.append({
+            "cancelacion_pendiente": i in pedidas,
+            "para_llevar": bool(llevar) or forma in PLATAFORMAS,
+            "id": i, "folio": folio, "fecha": fecha, "hora": hora, "sucursal": suc, "forma_pago": forma,
+            "total": total, "recibido": recibido,
+            "cambio": round(recibido - total, 2) if recibido is not None else None, "estado": estado,
+            "items": [{"clave": c, "nombre": n, "cantidad": q, "precio_unitario": p, "importe": imp, "grupo": g,
+                       "es_extra": (n or "").startswith("+ ")} for c, n, q, p, imp, g in items.get(i, [])],
+        })
+    return salida
+
+
 def obtener_venta(venta_id: int) -> dict | None:
-    filas = _consultar("SELECT id, folio, fecha, hora, sucursal, forma_pago, total, recibido, estado, para_llevar FROM ventas WHERE id = ?", (venta_id,))
-    if not filas:
-        return None
-    i, folio, fecha, hora, suc, forma, total, recibido, estado, llevar = filas[0]
-    items = _consultar("SELECT clave, nombre, cantidad, precio_unitario, importe, grupo FROM venta_items WHERE venta_id = ? ORDER BY id", (i,))
-    pedida = _consultar("SELECT COUNT(*) FROM cancelaciones WHERE venta_id = ? AND estado = 'pendiente'", (i,))[0][0]
-    return {
-        "cancelacion_pendiente": bool(pedida),
-        "para_llevar": bool(llevar) or forma in PLATAFORMAS,
-        "id": i, "folio": folio, "fecha": fecha, "hora": hora, "sucursal": suc, "forma_pago": forma,
-        "total": total, "recibido": recibido,
-        "cambio": round(recibido - total, 2) if recibido is not None else None, "estado": estado,
-        "items": [{"clave": c, "nombre": n, "cantidad": q, "precio_unitario": p, "importe": imp, "grupo": g,
-                   "es_extra": (n or "").startswith("+ ")} for c, n, q, p, imp, g in items],
-    }
+    ventas = _ventas_donde("id = ?", (venta_id,))
+    return ventas[0] if ventas else None
 
 
 def listar_ventas(fecha: str, sucursal: str | None = None) -> list[dict]:
     if sucursal:
-        filas = _consultar("SELECT id FROM ventas WHERE fecha = ? AND sucursal = ? ORDER BY id DESC", (fecha, sucursal))
-    else:
-        filas = _consultar("SELECT id FROM ventas WHERE fecha = ? ORDER BY id DESC", (fecha,))
-    return [obtener_venta(i) for (i,) in filas]
+        return _ventas_donde("fecha = ? AND sucursal = ?", (fecha, sucursal))
+    return _ventas_donde("fecha = ?", (fecha,))
 
 
 def cancelar_venta(venta_id: int, usuario: str = "") -> None:
@@ -889,8 +914,9 @@ def _salidas_efectivo_del_dia(fecha: str, sucursal: str) -> float:
 
 
 def corte_del_dia(fecha: str, sucursal: str) -> dict:
-    ventas = [v for v in listar_ventas(fecha, sucursal) if v["estado"] == "pagada"]
-    canceladas = [v for v in listar_ventas(fecha, sucursal) if v["estado"] == "cancelada"]
+    todas = listar_ventas(fecha, sucursal)
+    ventas = [v for v in todas if v["estado"] == "pagada"]
+    canceladas = [v for v in todas if v["estado"] == "cancelada"]
     formas = listar_formas_pago()
     por_forma = []
     for f in formas:

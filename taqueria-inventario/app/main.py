@@ -1122,7 +1122,9 @@ def login(request: Request, payload: dict = Body(...)):
     else:
         entrada = usuarios.entrar(nombre, password)
         if not entrada:
-            raise HTTPException(status_code=401, detail="Usuario o contraseña incorrectos.")
+            pista = (" Escribe tu usuario (por ejemplo «caja»), no un correo." if "@" in nombre
+                     else " Revisa mayúsculas y minúsculas en la contraseña.")
+            raise HTTPException(status_code=401, detail="Usuario o contraseña incorrectos." + pista)
         datos, huella = entrada
         cookie = sesiones.crear(datos["usuario"], huella)
     respuesta = JSONResponse({"ok": True})
@@ -1155,18 +1157,22 @@ _PANTALLA_LOGIN = """<!DOCTYPE html>
   input:focus { outline: 2px solid #C8421A; outline-offset: 1px; border-color: #C8421A; }
   button { width: 100%; margin-top: 22px; padding: 13px; font: inherit; font-weight: 600; font-size: 16px; color: #fff; background: #C8421A; border: none; border-radius: 10px; cursor: pointer; }
   button:disabled { opacity: .6; }
+  label.ver { display: flex; align-items: center; gap: 8px; font-weight: 500; margin-top: 10px; }
+  label.ver input { width: auto; }
   .error { color: #B42318; font-size: 14px; min-height: 20px; margin: 12px 0 0; }
   .nota { font-size: 12px; color: #6b6b63; margin: 14px 0 0; text-align: center; }
 </style></head><body>
 <form id="f">
   <div class="marca"><img src="/static/logo.jpg" alt="" onerror="this.style.display='none'"><div><b>T-Grill</b><span>Toolkit · uso interno</span></div></div>
   <label for="u">Usuario</label><input id="u" name="username" autocomplete="username" autocapitalize="none" required autofocus>
-  <label for="p">Contraseña</label><input id="p" name="password" type="password" autocomplete="current-password" required>
+  <label for="p">Contraseña</label><input id="p" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+  <label class="ver"><input type="checkbox" id="ver"> Mostrar contraseña</label>
   <p class="error" id="e" role="alert"></p>
   <button id="b">Entrar</button>
   <p class="nota">La sesión se queda abierta 60 días en este dispositivo.</p>
 </form>
 <script>
+document.getElementById('ver').addEventListener('change', ev => { document.getElementById('p').type = ev.target.checked ? 'text' : 'password'; });
 document.getElementById('f').addEventListener('submit', async ev => {
   ev.preventDefault();
   const b = document.getElementById('b'), e = document.getElementById('e');
