@@ -444,3 +444,47 @@ def test_venta_atrasada_con_precio_solo_dueno(cliente):
     # la caja no puede poner precios: manda el menú
     c = cliente.post("/api/v2/ventas", headers=auth("garcia1", "otra-clave"), json=base).json()
     assert c["items"][0]["precio_unitario"] != 75
+
+
+def test_analitica_solo_duenos_y_cifras(cliente):
+    from datetime import date as _d, timedelta
+    hasta = _d(2027, 3, 31)
+    dia = lambda n: (hasta - timedelta(days=n)).isoformat()
+    for u, rol in (("caja_an", "sucursal"), ("ger_an", "gerente")):
+        cliente.post("/api/usuarios", headers=MAESTRO, json={"usuario": u, "nombre": u, "rol": rol, "sucursal": "García", "password": "secreto123"})
+    caja_g, ger = auth("caja_an", "secreto123"), auth("ger_an", "secreto123")
+    url = f"/api/v2/analitica?periodo=7&hasta={hasta.isoformat()}"
+    # solo dueños, aunque lleguen por la URL
+    assert cliente.get(url, headers=caja_g).status_code == 403
+    assert cliente.get(url, headers=ger).status_code == 403
+    vacio = cliente.get(url, headers=MAESTRO).json()
+    assert vacio["kpis"]["venta"] == 0 and vacio["platillos"] == []
+    menu = {m["clave"]: m for m in cliente.get("/api/v2/menu", headers=MAESTRO).json()}
+    tap, ordb, tap_apps = menu["TAP"]["precio"], menu["ORDB"]["precio"], menu["TAP"]["precio_apps"]
+    venta = lambda fecha, hora, forma, items, **extra: cliente.post("/api/v2/ventas", headers=MAESTRO, json={
+        "fecha": fecha, "hora": hora, "sucursal": extra.pop("suc", "García"), "forma_pago": forma, "items": items, **extra}).json()
+    venta(dia(0), "13:10", "Efectivo", [{"clave": "TAP", "cantidad": 4}])                   # 84 comedor
+    venta(dia(0), "20:05", "Tarjeta", [{"clave": "ORDB", "cantidad": 1}], para_llevar=True)  # 98 para llevar
+    cancelada = venta(dia(1), "21:00", "Efectivo", [{"clave": "ORDB", "cantidad": 5}])
+    venta(dia(1), "21:30", "Efectivo", [{"clave": "TAP", "cantidad": 1}], suc="Santa Catarina")  # 21
+    venta(dia(8), "14:00", "Efectivo", [{"clave": "TAP", "cantidad": 2}])                   # periodo anterior: 42
+    cliente.post(f"/api/v2/ventas/{cancelada['id']}/cancelar", headers=MAESTRO)
+    r = cliente.get(url, headers=MAESTRO).json()
+    k = r["kpis"]
+    assert (k["venta"], k["tickets"], k["dias_con_venta"]) == (5 * tap + ordb, 3, 2)
+    assert k["ticket_promedio"] == round((5 * tap + ordb) / 3, 2) and k["promedio_diario"] == (5 * tap + ordb) / 2
+    assert r["anterior"]["venta"] == 2 * tap and k["var_venta"] == round((5 * tap + ordb - 2 * tap) / (2 * tap) * 100, 1)
+    assert [(s["sucursal"], s["venta"]) for s in r["por_sucursal"]][:2] == [("García", 4 * tap + ordb), ("Santa Catarina", tap)]
+    assert {m["nombre"]: m["venta"] for m in r["mix_canal"]} == {"Comedor": 5 * tap, "Para llevar": ordb}
+    assert sum(p["ingreso"] for p in r["platillos"]) == 5 * tap + ordb and r["platillos"][-1]["acumulado"] == 100
+    assert r["pareto"]["total"] == 2 and len(r["serie"]) == 7 and r["serie"][-1]["venta"] == 4 * tap + ordb
+    celda = next(c for c in r["calor"]["celdas"] if c["dia"] == hasta.weekday() and c["hora"] == 20)
+    assert celda["venta"] == ordb
+    # una sucursal: desglose por turno
+    g = cliente.get(url + "&alcance=García", headers=MAESTRO).json()
+    assert g["por_sucursal"] == [] and {t["turno"]: t["venta"] for t in g["por_turno"]} == {"Mañana": 0, "Comida": 4 * tap, "Noche": ordb}
+    # una captura atrasada aparece sola (sincronización por firma)
+    venta(dia(3), "15:00", "Uber", [{"clave": "TAP", "cantidad": 1}])
+    r2 = cliente.get(url, headers=MAESTRO).json()
+    assert r2["kpis"]["venta"] == 5 * tap + ordb + tap_apps and any(m["nombre"] == "Apps / delivery" for m in r2["mix_canal"])
+    assert cliente.get(f"/api/v2/analitica?periodo=nada", headers=MAESTRO).status_code == 400
