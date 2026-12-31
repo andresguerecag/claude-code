@@ -56,3 +56,13 @@ precios**, arriba de la tabla, y desaparecen al corregirlos.
 - **Especiales**: "Frijoles con carne y queso" ya está en el menú (DP #16): $40 ($25 de los frijoles + $15), 25 g de carne y 25 g de queso. Si hay más especiales, se agregan igual.
 - **Efectivo DiDi**: se cobra a precio de apps y el dinero cuenta en el efectivo del corte. DiDi descuenta su comisión de esos pedidos en su depósito semanal; la liquidación de DiDi todavía no lo toma en cuenta.
 - **Ticket**: ¿quieren RFC, dirección o teléfono de cada sucursal en el ticket? Hoy solo lleva T-GRILL y la sucursal (no se inventaron datos).
+
+## Analítica para dueños (rama `claude/analitica-duenos`)
+
+- Panel "Analítica" (Administración, solo dueños; el servidor responde 403 a cualquier otro perfil).
+- Tablas de resumen `tgrill_ventas_diarias` y `tgrill_platillos_diarios`: se llenan solas la primera vez que se abre el panel
+  (o con `scripts/backfill_analitica.py`) y se actualizan por día cuando cambian las ventas (firma por día). En Postgres llevan
+  RLS activado sin políticas y sin permisos para `anon`/`authenticated`.
+- Datos de prueba solo locales: `python3 scripts/datos_demo_analitica.py /ruta/demo.db --servir` (se niega si hay DATABASE_URL).
+- Por ahora el historial real empieza el 26-dic-2026: comparaciones y meta (promedio de 90 días previos) se vuelven útiles con el tiempo.
+- Pendiente opcional: meta mensual capturada por los dueños en vez del promedio histórico.

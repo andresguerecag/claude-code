@@ -8,6 +8,7 @@ import os
 import re
 import secrets
 import tempfile
+from datetime import date
 from pathlib import Path
 
 from fastapi import Body, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -17,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 
 _logger = logging.getLogger("uvicorn.error")
 
-from . import asesor_compras, caja, db, colchon, operacion, compras, dinero, exportar, historial, historial_dinero, notificaciones, pareto, reconciliacion, respaldo, resumen_ia, sesiones, sucursales, usuarios
+from . import analitica, asesor_compras, caja, db, colchon, operacion, compras, dinero, exportar, historial, historial_dinero, notificaciones, pareto, reconciliacion, respaldo, resumen_ia, sesiones, sucursales, usuarios
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -965,6 +966,22 @@ def _datos_compra(payload: dict) -> tuple:
 def _solo_dueno(request: Request) -> None:
     if request.state.usuario.get("rol") != "dueno":
         raise HTTPException(status_code=403, detail="Solo el dueño puede corregir o borrar compras.")
+
+
+@app.get("/api/v2/analitica")
+def v2_analitica(request: Request, periodo: str = "30", alcance: str = "todas", hasta: str | None = None):
+    """Analítica histórica: SOLO dueños (cualquier otro perfil recibe 403,
+    aunque llegue por la URL). `hasta` es la fecha local del navegador."""
+    if request.state.usuario.get("rol") != "dueno":
+        raise HTTPException(status_code=403, detail="La analítica es solo para dueños.")
+    alcance = (alcance or "todas").strip()
+    if alcance != "todas" and not sucursales.existe(alcance, solo_activas=False):
+        raise HTTPException(status_code=400, detail=f"No existe la sucursal «{alcance}».")
+    try:
+        fin = date.fromisoformat(hasta) if hasta else date.today()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Fecha inválida.")
+    return _valor_error(analitica.consultar, alcance, periodo, fin)
 
 
 @app.get("/api/v2/compras")
