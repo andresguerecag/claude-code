@@ -1,16 +1,19 @@
 """
 Usuarios, perfiles y permisos.
 
-Tres perfiles, a proposito simples:
+Cuatro perfiles (todos menos el dueño atados a una sucursal):
   - dueno     -> acceso total (Operacion, Administracion y Sistema)
-  - gerente   -> lo mismo que sucursal, y ademas cancela ventas y aprueba o
-                 rechaza las solicitudes de cancelacion de su sucursal
-  - sucursal  -> solo el grupo Operacion: resumen del dia, caja, corte del
-                 dia (con salidas de efectivo) e inventario del dia. No
-                 cancela ventas: solo pide la cancelacion.
+  - gerente   -> todo Operacion (resumen del dia, caja, corte, inventario,
+                 compras) y ademas cancela ventas y aprueba o rechaza las
+                 solicitudes de cancelacion de su sucursal
+  - sucursal  -> "Encargado": caja, corte del dia (efectivo de caja y
+                 Efectivo DiDi, con salidas) e inventario del dia
+  - cajero    -> solo la caja: cobrar, ver las ventas de hoy y pedir
+                 cancelaciones
+Encargado y cajero no cancelan ventas: solo piden la cancelacion.
 
-Los perfiles anteriores se convierten solos: administracion -> dueno;
-encargada y cajero -> sucursal.
+La clave interna "sucursal" se queda para el encargado para no migrar
+usuarios. Perfiles anteriores: administracion -> dueno; encargada -> sucursal.
 
 El usuario/contraseña de las variables de entorno APP_USUARIO/APP_PASSWORD
 sigue funcionando siempre como acceso maestro con perfil de dueño, para que
@@ -31,10 +34,11 @@ from . import db
 DB_PATH = Path(__file__).parent / "historial.db"
 ROLES = {
     "dueno": "Dueño",
-    "gerente": "Gerente de sucursal",
-    "sucursal": "Sucursal / Caja",
+    "gerente": "Gerente",
+    "sucursal": "Encargado",
+    "cajero": "Cajero",
 }
-ROLES_ANTERIORES = {"administracion": "dueno", "encargada": "sucursal", "cajero": "sucursal"}
+ROLES_ANTERIORES = {"administracion": "dueno", "encargada": "sucursal"}
 ITERACIONES = 200_000
 
 _DDL = """CREATE TABLE IF NOT EXISTS usuarios (
@@ -124,7 +128,7 @@ def listar() -> list[dict]:
 
 
 def _sucursal_valida(rol: str, sucursal: str | None) -> str | None:
-    """Sucursal / Caja: obligatoria y del catálogo. Dueño: ninguna (ve todas)."""
+    """Gerente, encargado y cajero: obligatoria y del catálogo. Dueño: ninguna (ve todas)."""
     if rol == "dueno":
         return None
     from . import sucursales
@@ -224,15 +228,16 @@ def _es(path: str, *prefijos: str) -> bool:
     return any(path == p or path.startswith(p + "/") or path.startswith(p + "?") for p in prefijos)
 
 
-# Lo que necesita el grupo Operacion (perfil sucursal). Todo lo demas
-# (menu, cuentas, liquidaciones, 80/20, respaldo, usuarios y lo anterior)
-# es solo del dueno.
-_OPERACION_LECTURA = ("/api/v2/notificaciones", "/api/v2/compras", "/api/v2/menu", "/api/v2/formas-pago", "/api/v2/sucursales", "/api/v2/ventas",
-                      "/api/v2/corte", "/api/v2/inventario-dia", "/api/v2/resumen-dia", "/api/v2/salidas",
-                      "/api/v2/categorias-gasto")
-_OPERACION_ESCRITURA = ("/api/v2/notificaciones", "/api/v2/compras", "/api/v2/ventas", "/api/v2/corte", "/api/v2/inventario-dia", "/api/v2/salidas")
-# Lo que agrega el gerente: revisar y resolver solicitudes de cancelacion.
-_GERENTE = ("/api/v2/cancelaciones",)
+# Lo que puede tocar cada perfil (lectura, escritura). Cada uno incluye al
+# anterior. Todo lo demas (menu, cuentas, liquidaciones, 80/20, analitica,
+# respaldo, usuarios y lo anterior) es solo del dueno.
+_CAJERO = (("/api/v2/notificaciones", "/api/v2/menu", "/api/v2/formas-pago", "/api/v2/sucursales", "/api/v2/ventas"),
+           ("/api/v2/notificaciones", "/api/v2/ventas"))
+_ENCARGADO = (_CAJERO[0] + ("/api/v2/corte", "/api/v2/inventario-dia", "/api/v2/salidas", "/api/v2/categorias-gasto"),
+              _CAJERO[1] + ("/api/v2/corte", "/api/v2/inventario-dia", "/api/v2/salidas"))
+_GERENTE_OP = (_ENCARGADO[0] + ("/api/v2/resumen-dia", "/api/v2/compras", "/api/v2/cancelaciones"),
+               _ENCARGADO[1] + ("/api/v2/compras", "/api/v2/cancelaciones"))
+_PERMISOS = {"cajero": _CAJERO, "sucursal": _ENCARGADO, "gerente": _GERENTE_OP}
 # Perfiles que pueden cancelar ventas (los demas solo piden la cancelacion).
 PUEDEN_CANCELAR = {"dueno", "gerente"}
 
@@ -244,10 +249,7 @@ def permitido(rol: str, metodo: str, path: str) -> bool:
     # lo que cualquiera con sesion necesita para cargar la pagina
     if path in ("/", "/favicon.ico", "/sw.js") or _es(path, "/static", "/api/yo"):
         return True
-    if rol in ("sucursal", "gerente"):
-        if rol == "gerente" and _es(path, *_GERENTE):
-            return True
-        if metodo == "GET":
-            return _es(path, *_OPERACION_LECTURA)
-        return _es(path, *_OPERACION_ESCRITURA)
-    return False
+    if rol not in _PERMISOS:
+        return False
+    lectura, escritura = _PERMISOS[rol]
+    return _es(path, *(lectura if metodo == "GET" else escritura))

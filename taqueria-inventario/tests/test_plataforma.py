@@ -72,7 +72,7 @@ def test_sin_sesion_pide_contrasena(cliente):
 
 def test_dos_perfiles_y_migracion_de_los_anteriores(cliente):
     r = cliente.get("/api/yo", headers=MAESTRO).json()
-    assert r["roles"] == {"dueno": "Dueño", "gerente": "Gerente de sucursal", "sucursal": "Sucursal / Caja"}
+    assert r["roles"] == {"dueno": "Dueño", "gerente": "Gerente", "sucursal": "Encargado", "cajero": "Cajero"}
     for usuario, rol in (("dueno1", "dueno"), ("caja1", "sucursal")):
         r = cliente.post("/api/usuarios", headers=MAESTRO, json={
             "usuario": usuario, "nombre": usuario, "rol": rol, "sucursal": "Santa Catarina" if rol == "sucursal" else "",
@@ -95,7 +95,7 @@ def test_permisos_de_sucursal(cliente):
     permitidos = [
         ("GET", "/api/v2/menu"), ("GET", "/api/v2/formas-pago"), ("GET", f"/api/v2/ventas?fecha={hoy}&sucursal=Santa Catarina"),
         ("GET", f"/api/v2/corte?fecha={hoy}&sucursal=Santa Catarina"), ("GET", f"/api/v2/inventario-dia?fecha={hoy}&sucursal=Santa Catarina"),
-        ("GET", f"/api/v2/resumen-dia?fecha={hoy}"), ("GET", f"/api/v2/salidas?fecha={hoy}&sucursal=Santa Catarina"),
+        ("GET", f"/api/v2/salidas?fecha={hoy}&sucursal=Santa Catarina"),
         ("GET", "/api/v2/categorias-gasto"),
     ]
     for metodo, ruta in permitidos:
@@ -104,6 +104,8 @@ def test_permisos_de_sucursal(cliente):
         ("GET", "/api/usuarios"), ("GET", "/api/v2/liquidaciones"), ("GET", "/api/v2/saldos?desde=2026-01-01&hasta=2026-12-31"),
         ("GET", "/api/v2/respaldo.xlsx"), ("GET", "/api/v2/pareto"), ("POST", "/api/v2/menu/completo"),
         ("POST", "/api/v2/formas-pago"), ("GET", "/api/historial"), ("GET", "/api/compras"),
+        # el encargado no ve el resumen del día, compras ni analítica (eso es del gerente y el dueño)
+        ("GET", f"/api/v2/resumen-dia?fecha={hoy}"), ("GET", "/api/v2/compras"), ("GET", "/api/v2/analitica"),
     ]
     for metodo, ruta in prohibidos:
         assert cliente.request(metodo, ruta, headers=caja, json={}).status_code == 403, ruta
@@ -173,7 +175,9 @@ def test_una_sucursal_no_ve_ni_toca_la_otra(cliente):
     assert ventas and {v["sucursal"] for v in ventas} == {"García"}
     corte = cliente.get(f"/api/v2/corte?fecha={hoy}&sucursal=Santa Catarina", headers=garcia).json()
     assert corte["sucursal"] == "García"
-    resumen = cliente.get(f"/api/v2/resumen-dia?fecha={hoy}", headers=garcia).json()
+    # el resumen lo ve el gerente, y solo el de su sucursal
+    cliente.post("/api/usuarios", headers=MAESTRO, json={"usuario": "ger_res", "nombre": "g", "rol": "gerente", "sucursal": "García", "password": "secreto123"})
+    resumen = cliente.get(f"/api/v2/resumen-dia?fecha={hoy}", headers=auth("ger_res", "secreto123")).json()
     assert [x["sucursal"] for x in resumen["sucursales"]] == ["García"]
     # no puede cancelar ventas ni borrar salidas de Santa Catarina
     de_santa = cliente.get(f"/api/v2/ventas?fecha={hoy}&sucursal=Santa Catarina", headers=santa).json()[0]
@@ -252,7 +256,11 @@ def test_extra_de_plataforma(cliente):
 
 def test_compras_por_sucursal(cliente):
     hoy = date.today().isoformat()
-    garcia, santa = auth("garcia1", "secreto123"), auth("caja1", "secreto123")
+    # compras es del gerente (y del dueño)
+    for u, suc in (("ger_cg", "García"), ("ger_cs", "Santa Catarina")):
+        cliente.post("/api/usuarios", headers=MAESTRO, json={"usuario": u, "nombre": u, "rol": "gerente", "sucursal": suc, "password": "secreto123"})
+    garcia, santa = auth("ger_cg", "secreto123"), auth("ger_cs", "secreto123")
+    assert cliente.get("/api/v2/compras", headers=auth("garcia1", "secreto123")).status_code == 403
     r = cliente.post("/api/v2/compras", headers=garcia, json={
         "fecha": hoy, "ingrediente": "Tortillas", "proveedor": "Tortillería", "cantidad": 10, "unidad": "kg",
         "precio_total": 250, "sucursal": "Santa Catarina"})
@@ -488,3 +496,31 @@ def test_analitica_solo_duenos_y_cifras(cliente):
     r2 = cliente.get(url, headers=MAESTRO).json()
     assert r2["kpis"]["venta"] == 5 * tap + ordb + tap_apps and any(m["nombre"] == "Apps / delivery" for m in r2["mix_canal"])
     assert cliente.get(f"/api/v2/analitica?periodo=nada", headers=MAESTRO).status_code == 400
+
+
+def test_cajero_solo_caja_y_gerente_ve_resumen(cliente):
+    hoy = date.today().isoformat()
+    for u, rol in (("cajero_g", "cajero"), ("ger_g2", "gerente")):
+        r = cliente.post("/api/usuarios", headers=MAESTRO, json={"usuario": u, "nombre": u, "rol": rol, "sucursal": "García", "password": "secreto123"})
+        assert r.status_code == 200, r.text
+    # el cajero no se convierte en otro perfil al reiniciar la lista
+    assert {u["usuario"]: u["rol"] for u in cliente.get("/api/usuarios", headers=MAESTRO).json()}["cajero_g"] == "cajero"
+    cajero, gerente = auth("cajero_g", "secreto123"), auth("ger_g2", "secreto123")
+    for ruta in ("/api/v2/menu", "/api/v2/formas-pago", "/api/v2/sucursales", f"/api/v2/ventas?fecha={hoy}", "/api/v2/notificaciones", "/api/yo"):
+        assert cliente.get(ruta, headers=cajero).status_code == 200, ruta
+    v = cliente.post("/api/v2/ventas", headers=cajero, json={"fecha": hoy, "forma_pago": "Efectivo", "recibido": 100,
+                                                             "items": [{"clave": "TAP", "cantidad": 1}]})
+    assert v.status_code == 200 and v.json()["sucursal"] == "García"
+    venta = v.json()["id"]
+    assert cliente.post(f"/api/v2/ventas/{venta}/cancelar", headers=cajero).status_code == 403
+    assert cliente.post(f"/api/v2/ventas/{venta}/solicitar-cancelacion", headers=cajero, json={"motivo": "error"}).status_code == 200
+    for metodo, ruta in (("GET", f"/api/v2/corte?fecha={hoy}"), ("GET", f"/api/v2/inventario-dia?fecha={hoy}"),
+                         ("GET", f"/api/v2/salidas?fecha={hoy}"), ("GET", f"/api/v2/resumen-dia?fecha={hoy}"),
+                         ("GET", "/api/v2/compras"), ("GET", "/api/v2/cancelaciones"), ("POST", "/api/v2/salidas"),
+                         ("POST", "/api/v2/inventario-dia"), ("GET", "/api/v2/analitica"), ("GET", "/api/usuarios")):
+        assert cliente.request(metodo, ruta, headers=cajero, json={}).status_code == 403, ruta
+    # gerente: resumen, compras y cancelaciones sí; analítica y usuarios no
+    for ruta in (f"/api/v2/resumen-dia?fecha={hoy}", "/api/v2/compras", "/api/v2/cancelaciones", f"/api/v2/corte?fecha={hoy}"):
+        assert cliente.get(ruta, headers=gerente).status_code == 200, ruta
+    for ruta in ("/api/v2/analitica", "/api/usuarios", "/api/v2/liquidaciones"):
+        assert cliente.get(ruta, headers=gerente).status_code == 403, ruta

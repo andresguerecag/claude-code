@@ -353,8 +353,28 @@
   .an-seg-chico button { padding: 5px 10px; font-size: .78rem; }
   .an-rango { margin: 0 0 0 auto; font-size: .8rem; color: var(--muted); }
   .an-aviso { margin: 0 0 14px; padding: 10px 12px; border-left: 3px solid var(--ambar); background: var(--surface-2); font-size: .86rem; color: var(--ink); }
-  .an-fila4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; align-items: start; }
-  .an-fila2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .an-fila3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .an-fila2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; margin-bottom: 16px; }
+  .an-fila3 > .an-panel, .an-fila2 > .an-panel { display: flex; flex-direction: column; }
+  .an-fila3 .an-pie, .an-fila2 .an-pie { margin-top: auto; }
+  .an-fila3 .an-pie { padding-top: 10px; }
+  .an-panel .an-vacio + .an-corte { margin-top: 10px; }
+  /* franja de cifras */
+  .an-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; margin-bottom: 16px; }
+  .an-kpi { padding: 14px 18px; min-width: 0; }
+  .an-kpi + .an-kpi { border-left: 1px solid var(--line); }
+  .an-kpi dt { font-size: .74rem; font-weight: 600; color: var(--muted); }
+  .an-kpi dd { margin: 4px 0 2px; font-size: 1.45rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; }
+  .an-kpi .an-var { font-size: .76rem; font-weight: 600; }
+  .an-kpi-meta { display: flex; align-items: center; gap: 12px; }
+  .an-kpi-meta svg { width: 74px; flex: none; }
+  .an-mas { display: block; margin: 10px auto 0; background: none; border: 1px solid var(--borde-fuerte); border-radius: 6px; padding: 7px 16px; font: inherit; font-size: .82rem; cursor: pointer; color: var(--ink); }
+  .an-mas:hover { border-color: var(--ink); }
+  .an-pos { width: 2.5em; color: var(--muted); }
+  .an-kpi dd.an-num, .an-kpi-meta dd.an-num { text-align: left; }
+  .an-tabla th, .an-tabla td { text-align: left; }
+  .an-tabla th.n, .an-tabla td.n { text-align: right; }
+  .an-tabla td.an-pos { text-align: left; }
   .an-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; min-width: 0; }
   .an-panel h3 { margin: 0 0 12px; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
   .an-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -373,6 +393,7 @@
   button.an-fila:hover .an-nombre { color: var(--marca); }
   button.an-fila:focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
   .an-nombre { font-weight: 600; font-size: .9rem; }
+  .an-nombre small { display: block; font-weight: 400; font-size: .74rem; color: var(--muted); }
   .an-detalle { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; font-size: .78rem; color: var(--muted); }
   .an-var { white-space: nowrap; }
   .an-barrita { grid-column: 1 / -1; height: 4px; background: var(--surface-2); }
@@ -394,12 +415,6 @@
   .an-par li.cola .barra span { background: var(--borde-fuerte); }
   .an-corte { border-top: 2px dashed var(--marca); margin: 6px 0 2px; position: relative; }
   .an-corte span { position: absolute; right: 0; top: -9px; background: var(--surface); padding: 0 0 0 6px; font-size: .72rem; font-weight: 700; color: var(--marca); }
-  /* gauge */
-  .an-gauge { display: block; width: 100%; max-width: 230px; margin: 0 auto; }
-  .an-sub3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; border-top: 1px solid var(--line); }
-  .an-sub3 div { padding: 10px 6px 0; } .an-sub3 div + div { border-left: 1px solid var(--line); }
-  .an-sub3 dt { font-size: .72rem; color: var(--muted); } .an-sub3 dd { margin: 2px 0 0; font-weight: 700; font-size: .98rem; }
-  .an-sub3 .an-var { font-size: .74rem; font-weight: 600; display: block; }
   /* serie y mapa de calor */
   .an-serie svg { display: block; width: 100%; height: auto; }
   .an-calor-scroll { overflow-x: auto; }
@@ -411,16 +426,27 @@
   .an-escala i { display: inline-block; width: 18px; height: 10px; }
   /* ranking */
   .an-filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-  .an-tabla-scroll { overflow-x: auto; max-height: 640px; overflow-y: auto; }
+  .an-tabla-scroll { overflow-x: auto; }
   .an-tabla { width: 100%; border-collapse: collapse; font-size: .82rem; }
   .an-tabla th { position: sticky; top: 0; background: var(--surface); font-size: .72rem; font-weight: 700; color: var(--muted); text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--borde-fuerte); white-space: nowrap; }
   .an-tabla th.n { text-align: right; }
   .an-tabla td { padding: 6px 8px; border-bottom: 1px solid var(--line); }
   .an-tabla td:first-child { min-width: 130px; }
   .an-tabla tr.cola td:first-child { color: var(--muted); }
-  @media (max-width: 1280px) { .an-fila4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .an-fila2 { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 1180px) {
+    .an-fila3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .an-fila3 > :last-child { grid-column: 1 / -1; }
+    .an-fila2 { grid-template-columns: minmax(0, 1fr); }
+    .an-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .an-kpi:nth-child(4) { border-left: 0; } .an-kpi:nth-child(n+4) { border-top: 1px solid var(--line); }
+  }
   @media (max-width: 640px) {
-    .an-fila4 { grid-template-columns: minmax(0, 1fr); }
+    .an-fila3 { grid-template-columns: minmax(0, 1fr); }
+    .an-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .an-kpi { padding: 12px 14px; } .an-kpi dd { font-size: 1.2rem; }
+    .an-kpi:nth-child(n) { border-left: 0; border-top: 1px solid var(--line); }
+    .an-kpi:nth-child(-n+2) { border-top: 0; } .an-kpi:nth-child(even) { border-left: 1px solid var(--line); }
+    .an-kpi:last-child { grid-column: 1 / -1; border-left: 0; }
+    .an-pos { display: none; }
     .an-barra { align-items: stretch; } .an-alcance select { min-width: 0; width: 100%; } .an-alcance { width: 100%; }
     .an-seg { width: 100%; } .an-seg button { flex: 1; padding: 8px 4px; }
     .an-filtros .an-seg { width: auto; flex: 1 1 auto; }
@@ -728,12 +754,12 @@
   </button>
   <p class="menu-grupo">Operación</p>
   <nav class="sub-v2" aria-label="Operación" data-grupo="Operación">
-    <button data-panel="v2-resumen">Resumen del día</button>
+    <button data-panel="v2-resumen" data-roles="dueno,gerente">Resumen del día</button>
     <button data-panel="v2-caja">Caja</button>
-    <button data-panel="v2-corte">Corte del día</button>
-    <button data-panel="v2-inventario">Inventario del día</button>
-    <button data-panel="v2-compras">Compras</button>
-    <button data-panel="v2-notificaciones">Notificaciones</button>
+    <button data-panel="v2-corte" data-roles="dueno,gerente,sucursal">Corte del día</button>
+    <button data-panel="v2-inventario" data-roles="dueno,gerente,sucursal">Inventario del día</button>
+    <button data-panel="v2-compras" data-roles="dueno,gerente">Compras</button>
+    <button data-panel="v2-notificaciones" data-roles="dueno,gerente,sucursal">Notificaciones</button>
   </nav>
   <p class="menu-grupo" data-roles="dueno">Administración</p>
   <nav class="sub-v2" aria-label="Administración" data-grupo="Administración" data-roles="dueno">
@@ -753,18 +779,18 @@
 </aside>
 <main class="contenido">
 <nav class="barra-inferior" aria-label="Navegación principal">
-  <button data-panel="v2-resumen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4zm10 7h6v-9h-6zM4 20h6v-4H4zm10-11h6V4h-6z"/></svg><span>Resumen</span></button>
+  <button data-panel="v2-resumen" data-roles="dueno,gerente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4zm10 7h6v-9h-6zM4 20h6v-4H4zm10-11h6V4h-6z"/></svg><span>Resumen</span></button>
   <button data-panel="v2-caja"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v12H3zM3 11h18M7 15h3"/></svg><span>Caja</span></button>
-  <button data-panel="v2-corte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><span>Corte</span></button>
-  <button data-panel="v2-inventario"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10"/></svg><span>Inventario</span></button>
+  <button data-panel="v2-corte" data-roles="dueno,gerente,sucursal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><span>Corte</span></button>
+  <button data-panel="v2-inventario" data-roles="dueno,gerente,sucursal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10"/></svg><span>Inventario</span></button>
   <button id="btn-mas" aria-haspopup="dialog" aria-controls="hoja-mas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>Más</span></button>
 </nav>
 <div class="hoja-fondo" id="hoja-fondo" hidden></div>
 <div class="hoja-mas" id="hoja-mas" role="dialog" aria-modal="true" aria-label="Más opciones" hidden>
   <div class="hoja-asa" aria-hidden="true"></div>
-  <p class="menu-grupo">Operación</p>
-  <button data-panel="v2-compras">Compras</button>
-  <button data-panel="v2-notificaciones">Notificaciones</button>
+  <p class="menu-grupo" data-roles="dueno,gerente,sucursal">Operación</p>
+  <button data-panel="v2-compras" data-roles="dueno,gerente">Compras</button>
+  <button data-panel="v2-notificaciones" data-roles="dueno,gerente,sucursal">Notificaciones</button>
   <p class="menu-grupo" data-roles="dueno">Administración</p>
   <button data-panel="v2-analitica" data-roles="dueno">Analítica</button>
   <button data-panel="v2-menu" data-roles="dueno">Menú y precios</button>
@@ -902,27 +928,27 @@
       <p class="an-rango" id="an-rango"></p>
     </div>
     <p class="an-aviso" id="an-aviso" hidden></p>
-    <div class="an-fila4">
-      <section class="an-panel" aria-labelledby="an-t1"><h3 id="an-t1">Resumen por sucursal</h3><div id="an-sucursales"></div></section>
+    <section class="an-kpis" id="an-kpis" aria-label="Cifras del periodo"></section>
+    <div class="an-fila3">
+      <section class="an-panel" aria-labelledby="an-t1"><h3 id="an-t1">Venta por sucursal</h3><div id="an-sucursales"></div></section>
       <section class="an-panel" aria-labelledby="an-t2"><div class="an-cab"><h3 id="an-t2">Mix de venta</h3>
         <div class="an-seg an-seg-chico" id="an-mix-modo" role="group" aria-label="Agrupar por"><button type="button" data-m="canal">Canal</button><button type="button" data-m="forma">Forma de pago</button></div></div>
         <div id="an-mix"></div></section>
-      <section class="an-panel" aria-labelledby="an-t3"><h3 id="an-t3">Pareto 80/20 de platillos</h3><div id="an-pareto"></div></section>
-      <section class="an-panel" aria-labelledby="an-t4"><h3 id="an-t4">Ritmo operativo</h3><div id="an-ritmo"></div></section>
+      <section class="an-panel" aria-labelledby="an-t3"><h3 id="an-t3">Pareto 80/20</h3><div id="an-pareto"></div></section>
     </div>
     <div class="an-fila2">
-      <section class="an-panel" aria-labelledby="an-t5"><h3 id="an-t5">Evolución y patrones</h3>
-        <div id="an-serie"></div>
-        <h4 class="an-sub">Venta por día y hora</h4>
-        <div id="an-calor"></div></section>
-      <section class="an-panel" aria-labelledby="an-t6"><div class="an-cab"><h3 id="an-t6">Ranking de platillos</h3></div>
+      <section class="an-panel" aria-labelledby="an-t5"><h3 id="an-t5">Venta diaria</h3><div id="an-serie"></div></section>
+      <section class="an-panel" aria-labelledby="an-t7"><h3 id="an-t7">Día y hora</h3><div id="an-calor"></div></section>
+    </div>
+    <section class="an-panel" aria-labelledby="an-t6"><div class="an-cab"><h3 id="an-t6">Ranking de platillos</h3>
         <div class="an-filtros" role="toolbar" aria-label="Filtrar ranking">
           <div class="an-seg an-seg-chico" id="an-rk-filtro" role="group" aria-label="Mostrar"><button type="button" data-f="todos">Todos</button><button type="button" data-f="top">Top 80%</button><button type="button" data-f="cola">Cola 20%</button></div>
           <div class="an-seg an-seg-chico" id="an-rk-orden" role="group" aria-label="Ordenar"><button type="button" data-o="ingreso">Por ingreso</button><button type="button" data-o="unidades">Por unidades</button></div>
-        </div>
-        <div class="an-tabla-scroll"><table class="an-tabla"><thead><tr><th scope="col">Platillo</th><th scope="col" class="n">Unidades</th><th scope="col" class="n">Ingreso</th><th scope="col" class="n" title="% del total">% total</th><th scope="col" class="n" title="% acumulado">% acum.</th><th scope="col" class="n" title="Variación del ingreso contra el periodo anterior">vs ant.</th></tr></thead>
-        <tbody id="an-ranking"></tbody></table></div></section>
-    </div>
+        </div></div>
+      <div class="an-tabla-scroll"><table class="an-tabla"><thead><tr><th scope="col" class="an-pos" style="width:2.5em">#</th><th scope="col">Platillo</th><th scope="col" class="n">Unidades</th><th scope="col" class="n">Ingreso</th><th scope="col" class="n">% del total</th><th scope="col" class="n">% acumulado</th><th scope="col" class="n an-col-var">vs anterior</th></tr></thead>
+      <tbody id="an-ranking"></tbody></table></div>
+      <button type="button" class="an-mas" id="an-rk-mas" hidden></button>
+    </section>
   </div>
 
   <!-- ---- Compras ---- -->
@@ -1069,10 +1095,12 @@
   <!-- ---- Usuarios ---- -->
   <div class="panel-v2" id="v2-usuarios" hidden>
     <div class="perfiles">
-      <div class="perfil"><b>Dueño</b><span>Acceso total: Operación, Administración y Sistema.</span></div>
-      <div class="perfil"><b>Sucursal / Caja</b><span>Solo Operación: resumen del día, caja, corte e inventario del día.</span></div>
+      <div class="perfil"><b>Dueño</b><span>Acceso total: Operación, Administración (incluye Analítica) y Sistema.</span></div>
+      <div class="perfil"><b>Gerente</b><span>Resumen del día, caja, corte, inventario y compras. Cancela ventas y aprueba las cancelaciones que pide la caja.</span></div>
+      <div class="perfil"><b>Encargado</b><span>Caja, corte del día (efectivo de caja y Efectivo DiDi) e inventario del día. Pide cancelaciones.</span></div>
+      <div class="perfil"><b>Cajero</b><span>Solo la caja: cobrar, ver las ventas de hoy y pedir cancelaciones.</span></div>
     </div>
-    <p class="subtitulo">Un usuario de <b>Sucursal / Caja</b> tiene que tener sucursal: todo lo que registra cae ahí y no puede ver las demás. El <b>Dueño</b> ve todas. El acceso maestro (el usuario y contraseña del servidor) siempre funciona, aunque se borren todos los usuarios. Para cambiar de usuario en una computadora hay que cerrar el navegador por completo.</p>
+    <p class="subtitulo">Gerente, encargado y cajero tienen que tener sucursal: todo lo que registran cae ahí y no pueden ver las demás. El <b>Dueño</b> ve todas. El acceso maestro (el usuario y contraseña del servidor) siempre funciona, aunque se borren todos los usuarios. Para cambiar de usuario en una computadora hay que cerrar el navegador por completo.</p>
     <div class="tabla-scroll"><table><thead><tr><th>Usuario</th><th>Nombre</th><th>Perfil</th><th>Sucursal</th><th>Activo</th><th></th></tr></thead>
     <tbody id="usuarios-tabla"></tbody></table></div>
     <h3>Nuevo usuario</h3>
@@ -4068,7 +4096,8 @@ document.querySelectorAll('#vista-dashboard .filtros .atajos button').forEach(bt
 // ============================================================
 // Analítica histórica (solo dueños). Gráficas en SVG propio.
 // ============================================================
-const AN = { periodo: leerLocal('an-periodo') || '30', alcance: 'todas', mix: 'canal', filtro: 'todos', orden: 'ingreso', datos: null };
+const AN = { periodo: leerLocal('an-periodo') || '30', alcance: 'todas', mix: 'canal', filtro: 'todos', orden: 'ingreso', datos: null, sinAnterior: false, verTodos: false };
+const AN_FILAS_RANKING = 15;
 const AN_COLORES = ['#C8421A', '#1E1B17', '#B8865B', '#5B7DA6', '#6B8F71', '#A9A39A', '#7A4E8C'];
 const AN_DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const anPct = (v, d = 1) => (v ?? 0).toLocaleString('es-MX', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%';
@@ -4077,7 +4106,7 @@ const anCorto = v => v >= 1e6 ? '$' + (v / 1e6).toLocaleString('es-MX', { maximu
   : v >= 1e3 ? '$' + (v / 1e3).toLocaleString('es-MX', { maximumFractionDigits: 1 }) + ' mil' : anMoneda0(v);
 const anFecha = (iso, op = { day: 'numeric', month: 'short' }) => new Date(iso + 'T12:00:00').toLocaleDateString('es-MX', op).replace('.', '');
 function anVar(v, sufijo = 'vs anterior') {
-  if (v == null) return `<span class="an-var igual" title="Sin datos del periodo anterior">— ${sufijo}</span>`;
+  if (v == null) return AN.sinAnterior ? '' : `<span class="an-var igual" title="Sin datos del periodo anterior">— ${sufijo}</span>`;
   const c = v > 0 ? 'sube' : v < 0 ? 'baja' : 'igual', f = v > 0 ? '▲' : v < 0 ? '▼' : '';
   return `<span class="an-var ${c}">${f} ${anPct(Math.abs(v))} ${sufijo}</span>`;
 }
@@ -4116,28 +4145,30 @@ function pintarAnalitica() {
   if (!d.historial_desde) avisos.push('Todavía no hay ventas registradas en la caja. El tablero se llena solo conforme se cobra.');
   else if (d.historial_desde > r.ant_inicio) avisos.push(`El historial de la caja empieza el ${anFecha(d.historial_desde, { day: 'numeric', month: 'long', year: 'numeric' })}: los días anteriores cuentan en cero y las comparaciones contra el periodo anterior aún no son representativas.`);
   aviso.hidden = !avisos.length; aviso.textContent = avisos.join(' ');
-  pintarAnSucursales(d); pintarAnMix(d); pintarAnPareto(d); pintarAnRitmo(d); pintarAnSerie(d); pintarAnCalor(d); pintarAnRanking(d);
+  AN.sinAnterior = !d.anterior.venta;
+  AN.verTodos = false;
+  pintarAnKpis(d); pintarAnSucursales(d); pintarAnMix(d); pintarAnPareto(d); pintarAnSerie(d); pintarAnCalor(d); pintarAnRanking(d);
 }
 
 function pintarAnSucursales(d) {
   const box = document.getElementById('an-sucursales');
-  document.getElementById('an-t1').textContent = d.alcance === 'todas' ? 'Resumen por sucursal' : `${d.alcance} por turno`;
+  document.getElementById('an-t1').textContent = d.alcance === 'todas' ? 'Venta por sucursal' : 'Venta por turno';
+  const fila = (nombre, sub, venta, pct, detalle, attrs = '') => `<li><${attrs ? 'button type="button"' : 'div'} class="an-fila" ${attrs}>
+      <span class="an-nombre">${nombre}${sub ? `<small>${sub}</small>` : ''}</span><span class="an-num"><b>${fmtMoneda(venta)}</b></span>
+      <span class="an-barrita" aria-hidden="true"><span style="width:${pct}%"></span></span>
+      <span class="an-detalle">${detalle}</span></${attrs ? 'button' : 'div'}></li>`;
   if (d.alcance === 'todas') {
     if (!d.por_sucursal.length) { box.innerHTML = '<p class="an-vacio">Sin sucursales activas.</p>'; return; }
-    box.innerHTML = `<ul class="an-lista">${d.por_sucursal.map(s => `<li><button type="button" class="an-fila" data-suc="${esc(s.sucursal)}" title="Ver solo ${esc(s.sucursal)}">
-      <span class="an-nombre">${esc(s.sucursal)}</span><span class="an-num"><b>${fmtMoneda(s.venta)}</b></span>
-      <span class="an-barrita" aria-hidden="true"><span style="width:${s.pct}%"></span></span>
-      <span class="an-detalle"><span class="an-num">${anPct(s.pct)} de la venta · ${s.tickets.toLocaleString('es-MX')} tickets</span>${anVar(s.var, '')}</span>
-    </button></li>`).join('')}</ul>
-    <p class="an-pie">Toca una sucursal para ver solo sus datos.</p>`;
+    box.innerHTML = `<ul class="an-lista">${d.por_sucursal.map(s => fila(esc(s.sucursal), '', s.venta, s.pct,
+        `<span class="an-num">${anPct(s.pct)} · ${s.tickets.toLocaleString('es-MX')} tickets</span>${anVar(s.var, '')}`,
+        `data-suc="${esc(s.sucursal)}" title="Ver solo ${esc(s.sucursal)}"`)).join('')}</ul>
+      <p class="an-pie">Toca una sucursal para ver solo sus datos.</p>`;
     box.querySelectorAll('[data-suc]').forEach(b => b.addEventListener('click', () => { AN.alcance = b.dataset.suc; document.getElementById('an-alcance').value = AN.alcance; pedirAnalitica(); }));
   } else {
-    box.innerHTML = `<ul class="an-lista">${d.por_turno.map(t => `<li><div class="an-fila">
-      <span class="an-nombre">${esc(t.turno)} <span class="an-var igual an-num">${esc(t.rango)}</span></span><span class="an-num"><b>${fmtMoneda(t.venta)}</b></span>
-      <span class="an-barrita" aria-hidden="true"><span style="width:${t.pct}%"></span></span>
-      <span class="an-detalle"><span class="an-num">${anPct(t.pct)} de la venta</span><span class="an-num">${t.tickets.toLocaleString('es-MX')} tickets</span></span>
-    </div></li>`).join('')}</ul>
-    <p class="an-pie">Turnos según la hora de cada venta. <button type="button" class="enlace" id="an-volver">Ver toda la franquicia</button></p>`;
+    const rangos = { 'Mañana': 'antes de 13:00', 'Comida': '13:00 a 16:59', 'Noche': 'desde 17:00' };
+    box.innerHTML = `<ul class="an-lista">${d.por_turno.map(t => fila(esc(t.turno), rangos[t.turno] || esc(t.rango), t.venta, t.pct,
+        `<span class="an-num">${anPct(t.pct)}</span><span class="an-num">${t.tickets.toLocaleString('es-MX')} tickets</span>`)).join('')}</ul>
+      <p class="an-pie">${esc(d.alcance)} · <button type="button" class="enlace" id="an-volver">ver toda la franquicia</button></p>`;
     document.getElementById('an-volver').addEventListener('click', () => { AN.alcance = 'todas'; document.getElementById('an-alcance').value = 'todas'; pedirAnalitica(); });
   }
 }
@@ -4157,50 +4188,50 @@ function pintarAnMix(d) {
       ${arcos}<text x="60" y="58" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)" style="font-variant-numeric:tabular-nums">${anCorto(total)}</text>
       <text x="60" y="72" text-anchor="middle" font-size="7.5" fill="var(--muted)">venta total</text></svg>
     <ul class="an-leyenda">${items.map((it, i) => `<li><i style="background:${AN_COLORES[i % AN_COLORES.length]}"></i><span>${esc(it.nombre)}</span>
-      <span class="an-num">${fmtMoneda(it.venta)}</span><span class="pct an-num">${anPct(it.pct)}</span></li>`).join('')}</ul>
-    <p class="an-pie">Venta promedio por día: <b class="an-num">${fmtMoneda(d.kpis.promedio_diario)}</b><br>${anVar(d.kpis.var_venta, 'venta vs periodo anterior')}</p>`;
+      <span class="an-num">${fmtMoneda(it.venta)}</span><span class="pct an-num">${anPct(it.pct)}</span></li>`).join('')}</ul>`;
 }
 
 function pintarAnPareto(d) {
   const box = document.getElementById('an-pareto');
   if (!d.platillos.length) { box.innerHTML = '<p class="an-vacio">Sin platillos vendidos en este periodo.</p>'; return; }
   const top = d.platillos.filter(p => p.top80), cola = d.platillos.filter(p => !p.top80);
-  const MAX_FILAS = 8, max = d.platillos[0].ingreso;
+  const MAX_FILAS = 6, max = d.platillos[0].ingreso;
   const fila = (p, clase = '') => `<li class="${clase}"><span>${esc(p.nombre)}</span>
     <span class="barra" aria-hidden="true"><span style="width:${p.ingreso / max * 100}%"></span></span><span class="cifra an-num">${anCorto(p.ingreso)} · ${anPct(p.acumulado, 0)}</span></li>`;
   const visibles = top.slice(0, MAX_FILAS);
   box.innerHTML = `<ol class="an-par">${visibles.map(p => fila(p)).join('')}</ol>
     ${top.length > MAX_FILAS ? `<p class="an-vacio">Y ${top.length - MAX_FILAS} ${top.length - MAX_FILAS === 1 ? 'platillo más' : 'platillos más'} dentro del 80% (ver ranking).</p>` : ''}
     <div class="an-corte" role="separator"><span>80% de la venta</span></div>
-    <ol class="an-par">${cola.slice(0, 2).map(p => fila(p, 'cola')).join('')}</ol>
-    <p class="an-pie"><b class="an-num">${d.pareto.top} de ${d.pareto.total}</b> platillos generan el 80% de la venta. Junto a cada barra: ingreso y % acumulado.</p>`;
+    <ol class="an-par">${cola.slice(0, 1).map(p => fila(p, 'cola')).join('')}</ol>
+    <p class="an-pie"><b class="an-num">${d.pareto.top} de ${d.pareto.total}</b> platillos generan el 80% de la venta.</p>`;
 }
 
-function pintarAnRitmo(d) {
-  const box = document.getElementById('an-ritmo'), k = d.kpis, rt = d.ritmo;
-  const cumpl = rt.cumplimiento, frac = Math.min((cumpl ?? 0) / 150, 1);
-  const punto = f => { const a = Math.PI * (1 - f); return [100 + 80 * Math.cos(a), 100 - 80 * Math.sin(a)]; };
-  const [x, y] = punto(frac), [mx, my] = punto(100 / 150), [mx2, my2] = [100 + 92 * Math.cos(Math.PI / 3), 100 - 92 * Math.sin(Math.PI / 3)];
+function pintarAnKpis(d) {
+  const k = d.kpis, rt = d.ritmo, cumpl = rt.cumplimiento;
+  // medidor chico: semicírculo de 0 a 150% con marca en la meta (100%)
+  const frac = Math.min((cumpl ?? 0) / 150, 1), a = Math.PI * (1 - frac);
+  const [x, y] = [50 + 40 * Math.cos(a), 50 - 40 * Math.sin(a)];
+  const [m1x, m1y, m2x, m2y] = [50 + 33 * Math.cos(Math.PI / 3), 50 - 33 * Math.sin(Math.PI / 3), 50 + 47 * Math.cos(Math.PI / 3), 50 - 47 * Math.sin(Math.PI / 3)];
   const color = cumpl == null ? 'var(--borde-fuerte)' : cumpl >= 100 ? 'var(--verde)' : cumpl >= 85 ? 'var(--ambar)' : 'var(--rojo)';
-  box.innerHTML = `<svg class="an-gauge" viewBox="0 0 200 118" role="img" aria-label="${cumpl == null ? 'Sin meta para comparar' : `Cumplimiento ${anPct(cumpl)} de la meta`}">
-      <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="var(--surface-2)" stroke-width="16"/>
-      ${cumpl ? `<path d="M20 100 A80 80 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)}" fill="none" stroke="${color}" stroke-width="16"/>` : ''}
-      <line x1="${(100 + 70 * Math.cos(Math.PI / 3)).toFixed(2)}" y1="${(100 - 70 * Math.sin(Math.PI / 3)).toFixed(2)}" x2="${mx2.toFixed(2)}" y2="${my2.toFixed(2)}" stroke="var(--ink)" stroke-width="2"/>
-      <text x="${(mx2 + 4).toFixed(1)}" y="${(my2 - 2).toFixed(1)}" font-size="8" fill="var(--muted)">meta</text>
-      <text x="100" y="88" text-anchor="middle" font-size="24" font-weight="700" fill="var(--ink)" style="font-variant-numeric:tabular-nums">${cumpl == null ? '—' : anPct(cumpl, 0)}</text>
-      <text x="100" y="104" text-anchor="middle" font-size="8" fill="var(--muted)">de la meta diaria</text></svg>
-    <p class="an-pie" style="margin-top:4px">${cumpl == null
-      ? 'Sin meta todavía: se compara contra el promedio diario de los 90 días anteriores al periodo, y aún no hay ventas en esos días.'
-      : `Promedio diario <b class="an-num">${fmtMoneda(rt.promedio_diario)}</b> vs meta <b class="an-num">${fmtMoneda(rt.meta_diaria)}</b> (promedio de los 90 días anteriores, ${rt.dias_base} días con venta).`}</p>
-    <dl class="an-sub3">
-      <div><dt>Ticket promedio</dt><dd class="an-num">${fmtMoneda(k.ticket_promedio)}</dd>${anVar(k.var_ticket, '')}</div>
-      <div><dt>Órdenes / día</dt><dd class="an-num">${k.ordenes_dia.toLocaleString('es-MX', { maximumFractionDigits: 1 })}</dd>${anVar(k.var_ordenes, '')}</div>
-      <div><dt>Promedio diario</dt><dd class="an-num">${anCorto(k.promedio_diario)}</dd>${anVar(k.var_promedio, '')}</div>
-    </dl>`;
+  const gauge = `<svg viewBox="0 0 100 56" aria-hidden="true">
+      <path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="var(--surface-2)" stroke-width="9"/>
+      ${cumpl ? `<path d="M10 50 A40 40 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)}" fill="none" stroke="${color}" stroke-width="9"/>` : ''}
+      <line x1="${m1x.toFixed(2)}" y1="${m1y.toFixed(2)}" x2="${m2x.toFixed(2)}" y2="${m2y.toFixed(2)}" stroke="var(--ink)" stroke-width="1.6"/></svg>`;
+  const celda = (titulo, valor, extra = '') => `<div class="an-kpi"><dt>${titulo}</dt><dd class="an-num">${valor}</dd>${extra}</div>`;
+  document.getElementById('an-kpis').innerHTML = `<dl style="display:contents">
+    ${celda('Venta total', fmtMoneda(k.venta), anVar(k.var_venta))}
+    ${celda('Ticket promedio', fmtMoneda(k.ticket_promedio), anVar(k.var_ticket))}
+    ${celda('Órdenes por día', k.ordenes_dia.toLocaleString('es-MX', { maximumFractionDigits: 1 }), anVar(k.var_ordenes))}
+    ${celda('Promedio diario', fmtMoneda(k.promedio_diario), anVar(k.var_promedio))}
+    <div class="an-kpi an-kpi-meta" title="La meta es el promedio diario de los 90 días anteriores al periodo">${gauge}<div><dt>Cumplimiento de meta</dt>
+      <dd class="an-num">${cumpl == null ? '—' : anPct(cumpl, 0)}</dd>
+      <span class="an-var igual">${cumpl == null ? 'Sin historial para la meta' : `Meta ${anMoneda0(rt.meta_diaria)} / día`}</span></div></div>
+  </dl>`;
 }
 
 function pintarAnSerie(d) {
   const box = document.getElementById('an-serie'), pts = d.serie, porHora = d.serie_por === 'hora';
+  document.getElementById('an-t5').textContent = porHora ? 'Venta por hora' : 'Venta diaria';
   if (!pts.length || !d.kpis.venta) { box.innerHTML = '<p class="an-vacio">Sin ventas en este periodo.</p>'; return; }
   const W = 640, H = 220, L = 58, Rm = 12, T = 14, B = 26;
   const conVenta = pts.filter(p => p.venta > 0);
@@ -4223,7 +4254,7 @@ function pintarAnSerie(d) {
       ? `<text x="${X(i)}" y="${H - 8}" text-anchor="${pts.length > 1 && i === pts.length - 1 ? 'end' : i === 0 && pts.length > 1 ? 'start' : 'middle'}" font-size="10" fill="var(--muted)">${esc(etq(p))}</text>` : '').join('')}
     ${pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.venta)}" r="${pts.length > 60 ? 2 : 3}" fill="${p.venta ? 'var(--marca)' : 'var(--borde-fuerte)'}"><title>${esc(porHora ? p.etiqueta : anFecha(p.etiqueta, { weekday: 'short', day: 'numeric', month: 'short' }))}: ${fmtMoneda(p.venta)}</title></circle>`).join('')}
   </svg></div>
-  <p class="an-pie">Línea punteada: promedio ${porHora ? 'por hora con venta' : 'por día con venta'} del periodo.</p>`;
+  <p class="an-pie">Punteada: promedio ${porHora ? 'por hora' : 'por día'} con venta.</p>`;
 }
 
 function pintarAnCalor(d) {
@@ -4236,19 +4267,25 @@ function pintarAnCalor(d) {
     <thead><tr><th></th>${horas.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
     <tbody>${AN_DIAS.map((nom, dia) => `<tr><th scope="row">${nom}</th>${horas.map(h => { const c = celda(dia, h);
       return `<td style="background:${fondo(c.venta)}" title="${nom} ${String(h).padStart(2, '0')}:00 · ${fmtMoneda(c.venta)} · ${c.tickets} tickets"></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
-    <div class="an-escala" aria-hidden="true">Menos ${[.12, .34, .56, .78, 1].map(a => `<i style="background:rgba(200,66,26,${a})"></i>`).join('')} Más · venta acumulada del periodo por hora (de ${horas[0]}:00 a ${horas[horas.length - 1]}:59)</div>`;
+    <div class="an-escala" aria-hidden="true">Menos ${[.12, .34, .56, .78, 1].map(a => `<i style="background:rgba(200,66,26,${a})"></i>`).join('')} Más</div>
+    <p class="an-pie">Venta acumulada del periodo en cada hora.</p>`;
 }
 
 function pintarAnRanking(d) {
-  const tbody = document.getElementById('an-ranking');
+  const tbody = document.getElementById('an-ranking'), mas = document.getElementById('an-rk-mas');
   let filas = d.platillos.filter(p => AN.filtro === 'todos' || (AN.filtro === 'top' ? p.top80 : !p.top80));
   if (AN.orden === 'unidades') filas = [...filas].sort((a, b) => b.unidades - a.unidades || b.ingreso - a.ingreso);
+  const total = filas.length, visibles = AN.verTodos ? filas : filas.slice(0, AN_FILAS_RANKING);
   const und = v => v.toLocaleString('es-MX', { maximumFractionDigits: 2 });
-  tbody.innerHTML = filas.map(p => `<tr class="${p.top80 ? '' : 'cola'}"><td>${esc(p.nombre)}</td><td class="n">${und(p.unidades)}</td>
+  document.querySelectorAll('.an-col-var').forEach(th => { th.hidden = AN.sinAnterior; });
+  tbody.innerHTML = visibles.map((p, i) => `<tr class="${p.top80 ? '' : 'cola'}"><td class="an-pos an-num">${i + 1}</td><td>${esc(p.nombre)}</td><td class="n">${und(p.unidades)}</td>
       <td class="n">${fmtMoneda(p.ingreso)}</td><td class="n">${anPct(p.pct)}</td><td class="n">${anPct(p.acumulado)}</td>
-      <td class="n">${p.nuevo ? '<span class="an-var igual">nuevo</span>' : anVar(p.var, '')}</td></tr>`).join('')
-    || '<tr><td colspan="6" class="an-vacio">Sin platillos en este filtro.</td></tr>';
+      ${AN.sinAnterior ? '' : `<td class="n">${p.nuevo ? '<span class="an-var igual">nuevo</span>' : anVar(p.var, '')}</td>`}</tr>`).join('')
+    || `<tr><td colspan="7" class="an-vacio">Sin platillos en este filtro.</td></tr>`;
+  mas.hidden = total <= AN_FILAS_RANKING;
+  mas.textContent = AN.verTodos ? 'Ver menos' : `Ver los ${total} platillos`;
 }
+document.getElementById('an-rk-mas').addEventListener('click', () => { AN.verTodos = !AN.verTodos; pintarAnRanking(AN.datos); });
 
 document.getElementById('an-alcance').addEventListener('change', e => { AN.alcance = e.target.value; pedirAnalitica(); });
 document.getElementById('an-periodo').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; AN.periodo = b.dataset.p; guardarLocal('an-periodo', AN.periodo); pedirAnalitica(); });
@@ -4256,7 +4293,7 @@ document.getElementById('an-mix-modo').addEventListener('click', e => { const b 
   document.querySelectorAll('#an-mix-modo button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); pintarAnMix(AN.datos); });
 for (const [id, campo, attr] of [['an-rk-filtro', 'filtro', 'f'], ['an-rk-orden', 'orden', 'o']])
   document.getElementById(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !AN.datos) return; AN[campo] = b.dataset[attr];
-    document.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute('aria-pressed', String(x === b))); pintarAnRanking(AN.datos); });
+    document.querySelectorAll(`#${id} button`).forEach(x => x.setAttribute('aria-pressed', String(x === b))); AN.verTodos = false; pintarAnRanking(AN.datos); });
 
 // --- usuarios y permisos ---
 let yo = { rol: 'dueno', sucursal: '', maestro: true, roles: {} };
@@ -4754,7 +4791,7 @@ async function iniciar() {
   const quien = yo.maestro ? '' : `${yo.nombre} · ${(yo.roles || {})[yo.rol] || yo.rol}`;
   document.getElementById('yo-nombre').textContent = quien;
   document.getElementById('hoja-yo').textContent = quien;
-  // Cada perfil ve solo sus grupos del menú (Sucursal / Caja: solo Operación).
+  // Cada perfil ve solo sus pantallas del menú (data-roles; sin el atributo, todos).
   document.querySelectorAll('[data-roles]').forEach(el => { el.hidden = !el.dataset.roles.split(',').includes(yo.rol); });
   await cargarSucursalesV2();
   if (ROLES_ADMIN.includes(yo.rol)) respaldoAutomatico();

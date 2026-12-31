@@ -66,3 +66,9 @@ precios**, arriba de la tabla, y desaparecen al corregirlos.
 - Datos de prueba solo locales: `python3 scripts/datos_demo_analitica.py /ruta/demo.db --servir` (se niega si hay DATABASE_URL).
 - Por ahora el historial real empieza el 26-dic-2026: comparaciones y meta (promedio de 90 días previos) se vuelven útiles con el tiempo.
 - Pendiente opcional: meta mensual capturada por los dueños en vez del promedio histórico.
+
+## Perfiles (DP #20)
+
+- Dueño: todo. Gerente: resumen, caja, corte, inventario, compras y cancelaciones. Encargado (clave interna `sucursal`,
+  el usuario `caja` de García quedó así): caja, corte e inventario. Cajero: solo caja (cobra y pide cancelaciones).
+- Ideas pendientes: corte "a ciegas" para el encargado (que capture el efectivo sin ver lo esperado).
